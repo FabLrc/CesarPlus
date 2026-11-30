@@ -2,6 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { Component, type ErrorInfo, type ReactNode, useEffect, useRef, useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { SignatureAlert } from '@/components/signature-alert';
 import { Button } from '@/components/ui/button';
 import { SidebarInset, SidebarProvider, SIDEBAR_STORAGE_KEY } from '@/components/ui/sidebar';
 import { Toaster } from '@/components/ui/sonner';
@@ -49,6 +50,7 @@ export function App({ shell }: { shell: ShellData }) {
                 <SidebarInset id="main" tabIndex={-1} className="min-w-0 focus:outline-none">
                   <SiteHeader title={title} />
                   <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+                    <SignatureAlert />
                     <RouteView />
                   </div>
                 </SidebarInset>

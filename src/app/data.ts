@@ -4,7 +4,7 @@ import { parseCourses } from '@/lib/parse/courses';
 import { parseFiles } from '@/lib/parse/files';
 import { parseGrades } from '@/lib/parse/grades';
 import { parseHome } from '@/lib/parse/home';
-import { parseCalendar, type ScheduleData } from '@/lib/parse/schedule';
+import { type Lesson, parseCalendar, type ScheduleData } from '@/lib/parse/schedule';
 import { parseStudent } from '@/lib/parse/student';
 import { assignSubjectColors } from '@/lib/subject-colors';
 
@@ -65,8 +65,25 @@ export function useSchedule() {
   return useQuery(scheduleQuery);
 }
 
+/** César ne prévient pas : un émargement ouvert pendant la séance ne reste signable que quelques minutes. */
+const SIGNATURE_POLL_MS = 60_000;
+
+/** Relit l'accueil chaque minute pendant les séances du jour, sinon attend le début de la prochaine. */
+function homePollInterval(today: Lesson[] | undefined): number | false {
+  const now = Date.now();
+  const pending = today?.filter((l) => !l.cancelled && l.end > now) ?? [];
+  if (pending.length === 0) return false;
+  return Math.max(SIGNATURE_POLL_MS, Math.min(...pending.map((l) => l.start)) - now);
+}
+
 export function useHome() {
-  return useQuery({ queryKey: ['page', '/'], queryFn: async () => parseHome(await loadPage('/')) });
+  return useQuery({
+    queryKey: ['page', '/'],
+    queryFn: async () => parseHome(await loadPage('/')),
+    refetchInterval: (query) => homePollInterval(query.state.data?.today),
+    // La relecture périodique s'arrête quand l'onglet est masqué : au retour, l'accueil est relu s'il a vieilli.
+    refetchOnWindowFocus: true,
+  });
 }
 
 export function useCourses(enabled = true) {

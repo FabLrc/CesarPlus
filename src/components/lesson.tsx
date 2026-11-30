@@ -1,13 +1,18 @@
-import { BookOpen, CalendarClock, Clock, MapPin, Monitor, UserRound, Users, Video } from 'lucide-react';
+import { BookOpen, CalendarClock, Clock, MapPin, Monitor, PenLine, UserRound, Users, Video } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { capitalizeWords, formatDay, formatHours, formatRange, formatTime, splitSubject } from '@/lib/format';
-import type { Lesson } from '@/lib/parse/schedule';
+import { isSignatureOpen, type Lesson } from '@/lib/parse/schedule';
 import { subjectColor } from '@/lib/subject-colors';
 import { cn } from '@/lib/utils';
 import { StatusBadge } from './status-badge';
+
+/** Page César de signature manuscrite : César+ l'affiche via l'interface d'origine. */
+export function signatureHref(lesson: Lesson): string {
+  return `/mes-cours/${lesson.id}/emargement`;
+}
 
 export function LessonBadges({ lesson, now }: { lesson: Lesson; now: number }) {
   return (
@@ -19,7 +24,12 @@ export function LessonBadges({ lesson, now }: { lesson: Lesson; now: number }) {
         </StatusBadge>
       )}
       {!lesson.cancelled && lesson.start <= now && now < lesson.end && <StatusBadge tone="success">En cours</StatusBadge>}
-      {lesson.end < now && lesson.signature === 'signed' && <StatusBadge tone="success">Émargé</StatusBadge>}
+      {isSignatureOpen(lesson, now) && (
+        <StatusBadge tone="warning">
+          <PenLine /> À émarger
+        </StatusBadge>
+      )}
+      {lesson.start <= now && lesson.signature === 'signed' && <StatusBadge tone="success">Émargé</StatusBadge>}
       {lesson.end < now && lesson.signature === 'unsigned' && <StatusBadge tone="danger">Non émargé</StatusBadge>}
     </>
   );
@@ -140,6 +150,13 @@ export function LessonSheet({ lesson, now, onOpenChange }: { lesson?: Lesson; no
                 </>
               )}
               <div className="flex flex-col gap-2 pt-2">
+                {isSignatureOpen(lesson, now) && (
+                  <Button asChild>
+                    <a href={signatureHref(lesson)}>
+                      <PenLine /> Émarger maintenant
+                    </a>
+                  </Button>
+                )}
                 {lesson.teamsUrl && (
                   <Button asChild>
                     <a href={lesson.teamsUrl} target="_blank" rel="noreferrer">

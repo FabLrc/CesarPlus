@@ -21,6 +21,12 @@ interface RawLesson {
     attendanceSheetLines?: {
       planningGroupSubscription?: { studentRegistration?: { uuid?: string } };
       signature?: { signed?: boolean } | null;
+      /** Présence validée par le formateur sans signature. */
+      attendanceWithoutSignature?: boolean;
+      /** La ligne attend une signature de l'étudiant. */
+      signingOff?: boolean;
+      /** Ouverture de l'émargement (ms, horloge du serveur). */
+      createdAt?: number;
     }[];
   } | null;
   teamsOnlineMeetingUrl?: string | null;
@@ -54,6 +60,8 @@ export interface Lesson {
   teamsUrl?: string;
   /** Statut d'émargement de l'étudiant connecté. */
   signature: Signature;
+  /** Fin de la fenêtre d'émargement (ms, horloge locale) si l'étudiant doit encore signer. */
+  signatureDeadline?: number;
 }
 
 export interface Homework {
@@ -87,11 +95,18 @@ function stripTags(html: string): string {
   return clean(html.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' '));
 }
 
-function toLesson(raw: RawLesson, studentRegistration: string | undefined): Lesson {
+/** Fenêtre d'émargement et décalage d'horloge client − serveur, lus sur le calendrier. */
+interface SigningWindow {
+  maxMinutes: number;
+  clockOffset: number;
+}
+
+function toLesson(raw: RawLesson, studentRegistration: string | undefined, signing: SigningWindow | undefined): Lesson {
   const subject = raw.schoolSubject;
   const line = raw.attendanceSheet?.attendanceSheetLines?.find(
     (l) => l.planningGroupSubscription?.studentRegistration?.uuid === studentRegistration,
   );
+  const signed = Boolean(line?.signature?.signed || line?.attendanceWithoutSignature);
   const cancelReason = clean(raw.cancelDesc) || undefined;
   const status = clean(raw.lessonStatus) || undefined;
   return {
@@ -112,8 +127,18 @@ function toLesson(raw: RawLesson, studentRegistration: string | undefined): Less
     description: raw.description ? stripTags(raw.description) || undefined : undefined,
     remote: raw.remote,
     teamsUrl: raw.teamsOnlineMeetingUrl || undefined,
-    signature: line ? (line.signature?.signed ? 'signed' : 'unsigned') : 'none',
+    signature: line ? (signed ? 'signed' : 'unsigned') : 'none',
+    // Même règle que le calendrier de César : signature possible jusqu'à `createdAt` + délai maximal.
+    signatureDeadline:
+      line?.signingOff === true && !signed && line.createdAt !== undefined && signing
+        ? line.createdAt + signing.maxMinutes * 60_000 + signing.clockOffset
+        : undefined,
   };
+}
+
+/** Le bouton « Émarger » de César n'apparaît qu'une fois la séance commencée. */
+export function isSignatureOpen(lesson: Lesson, now: number): boolean {
+  return !lesson.cancelled && lesson.signatureDeadline !== undefined && lesson.start <= now && now < lesson.signatureDeadline;
 }
 
 /** Lit un calendrier `tui-calendar` (accueil : vue jour, emploi du temps : année complète). */
@@ -122,6 +147,11 @@ export function parseCalendar(doc: ParentNode): ScheduleData | undefined {
   if (!el) return undefined;
   const registration = parseJsonAttr<{ uuid?: string }>(el, 'data-tui-calendar-student-registration-value')?.uuid;
   const rawLessons = parseJsonAttr<RawLesson[]>(el, 'data-tui-calendar-event-lesson-schedules-value') ?? [];
+  // Heure du serveur (s) au rendu de la page : le document vient d'être chargé quand on le lit.
+  const serverTime = parseJsonAttr<number>(el, 'data-tui-calendar-time-server-value');
+  const maxMinutes = parseJsonAttr<number>(el, 'data-tui-calendar-max-time-attendance-value');
+  const signing =
+    serverTime !== undefined && maxMinutes !== undefined ? { maxMinutes, clockOffset: Date.now() - serverTime * 1000 } : undefined;
   const rawOthers = parseJsonAttr<RawOther[]>(el, 'data-tui-calendar-event-others-value') ?? [];
 
   const subjects = new Map<string, SubjectPlan>();
@@ -140,7 +170,7 @@ export function parseCalendar(doc: ParentNode): ScheduleData | undefined {
   }
 
   return {
-    lessons: rawLessons.map((l) => toLesson(l, registration)).sort((a, b) => a.start - b.start),
+    lessons: rawLessons.map((l) => toLesson(l, registration, signing)).sort((a, b) => a.start - b.start),
     homework: rawOthers
       .filter((o) => o.type === 'event_home_work' && o.date)
       .map((o) => ({

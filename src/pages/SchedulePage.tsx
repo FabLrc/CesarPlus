@@ -25,7 +25,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useNow } from '@/hooks/use-now';
 import { formatDateSmart, formatDate, formatDay, formatHours, formatRange, formatTime, plural, splitSubject } from '@/lib/format';
-import type { Lesson } from '@/lib/parse/schedule';
+import { isSignatureOpen, type Lesson } from '@/lib/parse/schedule';
 import { subjectColor } from '@/lib/subject-colors';
 import { cn } from '@/lib/utils';
 import { MonthGrid, YearGrid } from './schedule-periods';
@@ -362,7 +362,7 @@ function WeekGrid({
                       key={lesson.id}
                       type="button"
                       onClick={() => onSelect(lesson)}
-                      aria-label={`${formatDay(lesson.start)}, ${formatRange(lesson.start, lesson.end)} : ${label}${lesson.cancelled ? ' (annulé)' : ''}`}
+                      aria-label={`${formatDay(lesson.start)}, ${formatRange(lesson.start, lesson.end)} : ${label}${lesson.cancelled ? ' (annulé)' : ''}${isSignatureOpen(lesson, now) ? ' (à émarger)' : ''}`}
                       className={cn(
                         'absolute inset-x-1 flex flex-col gap-0.5 overflow-hidden rounded-md border-l-[3px] px-2 py-1.5 text-left text-xs transition-colors focus-visible:-outline-offset-2',
                         color.event,
@@ -378,10 +378,16 @@ function WeekGrid({
                       </span>
                       {lesson.rooms[0] && <span className="truncate text-muted-foreground">{lesson.rooms[0].split(' · ')[0]}</span>}
                       {lesson.teamsUrl && <Video className="absolute top-1.5 right-1.5 size-3.5 text-muted-foreground" />}
-                      {(lesson.cancelled || (lesson.end < now && lesson.signature === 'unsigned')) && (
-                        <span className="absolute right-1.5 bottom-1.5 rounded bg-destructive/10 px-1 text-[10px] font-medium text-destructive no-underline">
-                          {lesson.cancelled ? 'Annulé' : 'Non émargé'}
+                      {isSignatureOpen(lesson, now) ? (
+                        <span className="absolute right-1.5 bottom-1.5 rounded bg-amber-500/15 px-1 text-[10px] font-medium text-amber-700 dark:text-amber-400">
+                          À émarger
                         </span>
+                      ) : (
+                        (lesson.cancelled || (lesson.end < now && lesson.signature === 'unsigned')) && (
+                          <span className="absolute right-1.5 bottom-1.5 rounded bg-destructive/10 px-1 text-[10px] font-medium text-destructive no-underline">
+                            {lesson.cancelled ? 'Annulé' : 'Non émargé'}
+                          </span>
+                        )
                       )}
                     </button>
                   );
