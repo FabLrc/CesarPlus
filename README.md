@@ -20,15 +20,6 @@ Firefox refuse les extensions non signées de façon permanente. Deux options :
 - Temporaire (perdue au redémarrage) : `about:debugging#/runtime/this-firefox` → *Charger un module complémentaire temporaire* → choisir `cesar-plus-X.Y.Z-firefox.zip`.
 - Permanente : Firefox Developer Edition / Nightly / ESR, avec `xpinstall.signatures.required` à `false` dans `about:config`, puis `about:addons` → ⚙ → *Installer depuis un fichier*.
 
-### Téléphone (Android)
-
-Chrome mobile ne gère pas les extensions. Deux navigateurs conviennent :
-
-- **Microsoft Edge** (Google Play) : l’installation depuis un zip n’y est pas possible, il faut publier l’extension sur Edge Add-ons (non fait pour l’instant).
-- **Firefox** : n’accepte que les modules signés et marqués compatibles Android, installables depuis le menu ⋮ → *Modules complémentaires* (catalogue Mozilla). Le zip de ce dépôt n’est pas signé : l’installation permanente suppose une publication sur addons.mozilla.org (non faite pour l’instant).
-
-iOS : impossible.
-
 ### Mise à jour
 
 Une extension installée depuis un zip ne se met pas à jour toute seule. César+ vérifie à l’ouverture si une release plus récente existe et affiche une notification avec un lien de téléchargement. Décompressez ensuite la nouvelle archive à la place de l’ancienne (sur Chrome, bouton ↻ de l’extension).
