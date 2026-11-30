@@ -69,6 +69,7 @@ export function HomePage() {
     <>
       <PageHeader
         title={`Bonjour ${firstName}`}
+        emoji="👋"
         description={
           <span className="inline-block first-letter:uppercase">
             {formatDay(now)}

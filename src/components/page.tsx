@@ -7,10 +7,13 @@ import { usePageTitle } from '@/app/page-title';
 
 export function PageHeader({
   title,
+  emoji,
   description,
   actions,
 }: {
   title: string;
+  /** Décoration après le titre ; absente du titre de l'onglet et des lecteurs d'écran. */
+  emoji?: string;
   description?: ReactNode;
   actions?: ReactNode;
 }) {
@@ -18,7 +21,14 @@ export function PageHeader({
   return (
     <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {title}
+          {emoji && (
+            <span aria-hidden className="ml-2 inline-block">
+              {emoji}
+            </span>
+          )}
+        </h1>
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
