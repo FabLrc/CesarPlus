@@ -15,6 +15,8 @@ export default defineConfig({
           id: 'cesar-plus@fablrc.github.io',
           // Aucune donnée n'est transmise à l'extension ou à un tiers.
           data_collection_permissions: { required: ['none'] },
+          // Mises à jour automatiques du .xpi signé : manifeste joint à la dernière release (cf. build.yml).
+          update_url: 'https://github.com/FabLrc/CesarPlus/releases/latest/download/updates.json',
         },
       },
     }),

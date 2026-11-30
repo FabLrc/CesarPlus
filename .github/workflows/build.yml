@@ -59,7 +59,17 @@ jobs:
             --upload-source-code .output/cesar-plus-*-sources.zip \
             --artifacts-dir signed \
             --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET"
-          mv signed/*.xpi "dist/cesar-plus-${{ steps.v.outputs.version }}-firefox.xpi"
+          v="${{ steps.v.outputs.version }}"
+          xpi="dist/cesar-plus-$v-firefox.xpi"
+          mv signed/*.xpi "$xpi"
+          # Manifeste lu par Firefox via `update_url` (releases/latest/download/updates.json).
+          jq -n \
+            --arg id "$(jq -r .browser_specific_settings.gecko.id .output/firefox-mv2/manifest.json)" \
+            --arg version "$v" \
+            --arg link "https://github.com/${{ github.repository }}/releases/download/v$v/cesar-plus-$v-firefox.xpi" \
+            --arg hash "sha256:$(sha256sum "$xpi" | cut -d' ' -f1)" \
+            '{addons: {($id): {updates: [{version: $version, update_link: $link, update_hash: $hash}]}}}' \
+            > dist/updates.json
       - name: Release
         if: steps.release.outputs.new == 'true'
         env:

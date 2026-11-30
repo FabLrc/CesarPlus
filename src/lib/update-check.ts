@@ -13,8 +13,12 @@ function newer(a: string, b: string): boolean {
   return false;
 }
 
-/** Les extensions installées depuis un zip ne se mettent pas à jour seules : on prévient quand une release plus récente existe. */
+/**
+ * Les extensions installées depuis un zip ne se mettent pas à jour seules : on prévient quand une release plus récente existe.
+ * Firefox installe le .xpi signé et se met à jour lui-même via `update_url` : pas de notification.
+ */
 export async function checkForUpdate(): Promise<void> {
+  if (import.meta.env.FIREFOX) return;
   try {
     const current = (globalThis.chrome ?? (globalThis as any).browser).runtime.getManifest().version as string;
     const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
