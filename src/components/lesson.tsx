@@ -8,11 +8,7 @@ import { isSignatureOpen, type Lesson } from '@/lib/parse/schedule';
 import { subjectColor } from '@/lib/subject-colors';
 import { cn } from '@/lib/utils';
 import { StatusBadge } from './status-badge';
-
-/** Page César de signature manuscrite : César+ l'affiche via l'interface d'origine. */
-export function signatureHref(lesson: Lesson): string {
-  return `/mes-cours/${lesson.id}/emargement`;
-}
+import { SignatureButton } from './signature-dialog';
 
 export function LessonBadges({ lesson, now }: { lesson: Lesson; now: number }) {
   return (
@@ -150,13 +146,7 @@ export function LessonSheet({ lesson, now, onOpenChange }: { lesson?: Lesson; no
                 </>
               )}
               <div className="flex flex-col gap-2 pt-2">
-                {isSignatureOpen(lesson, now) && (
-                  <Button asChild>
-                    <a href={signatureHref(lesson)}>
-                      <PenLine /> Émarger maintenant
-                    </a>
-                  </Button>
-                )}
+                {isSignatureOpen(lesson, now) && <SignatureButton lesson={lesson} />}
                 {lesson.teamsUrl && (
                   <Button asChild>
                     <a href={lesson.teamsUrl} target="_blank" rel="noreferrer">

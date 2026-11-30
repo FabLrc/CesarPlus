@@ -3,6 +3,7 @@ import { Component, type ErrorInfo, type ReactNode, useEffect, useRef, useState 
 import { AlertCircle } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { SignatureAlert } from '@/components/signature-alert';
+import { SignatureDialog } from '@/components/signature-dialog';
 import { Button } from '@/components/ui/button';
 import { SidebarInset, SidebarProvider, SIDEBAR_STORAGE_KEY } from '@/components/ui/sidebar';
 import { Toaster } from '@/components/ui/sonner';
@@ -55,6 +56,7 @@ export function App({ shell }: { shell: ShellData }) {
                   </div>
                 </SidebarInset>
                 <CommandMenu />
+                <SignatureDialog />
               </SidebarProvider>
             </div>
             <Toaster position="bottom-right" />

@@ -29,7 +29,7 @@ Extension Chrome/Firefox (Manifest V3) qui remplace l’interface de César par 
 
 ## Fonctionnalités
 
-- ✍️ **Émargement** : dès que le formateur ouvre la feuille de présence, un bandeau sur toutes les pages affiche le temps restant et ouvre la signature.
+- ✍️ **Émargement** : dès que le formateur ouvre la feuille de présence, un bandeau sur toutes les pages affiche le temps restant ; la signature se fait dans une modale.
 - 🏠 **Accueil** : prochain cours, heures de la semaine, absences, devoirs à rendre, tuteur, jalons du livret, actualités.
 - 📅 **Emploi du temps** : vues semaine et liste, détail d’une séance, export `.ics`.
 - 📚 **Mes cours** : progression horaire et AMA.

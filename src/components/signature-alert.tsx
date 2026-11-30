@@ -1,13 +1,10 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { PenLine } from 'lucide-react';
-import { useEffect, useRef } from 'react';
-import { scheduleQuery, useHome } from '@/app/data';
-import { useLocation } from '@/app/router';
-import { Button } from '@/components/ui/button';
+import { useHome } from '@/app/data';
 import { useNow } from '@/hooks/use-now';
 import { formatRange, formatTime } from '@/lib/format';
 import { isSignatureOpen } from '@/lib/parse/schedule';
-import { SubjectTitle, signatureHref } from './lesson';
+import { SubjectTitle } from './lesson';
+import { SignatureButton } from './signature-dialog';
 
 function formatCountdown(ms: number): string {
   const seconds = Math.max(0, Math.ceil(ms / 1000));
@@ -18,22 +15,9 @@ function formatCountdown(ms: number): string {
 export function SignatureAlert() {
   const home = useHome();
   const now = useNow(1000);
-  const { pathname } = useLocation();
-  const queryClient = useQueryClient();
-
-  // En quittant la page d'émargement, le statut affiché doit refléter la signature.
-  const previous = useRef(pathname);
-  useEffect(() => {
-    if (previous.current === pathname) return;
-    if (previous.current.endsWith('/emargement')) {
-      void queryClient.invalidateQueries({ queryKey: ['page', '/'] });
-      void queryClient.invalidateQueries({ queryKey: scheduleQuery.queryKey });
-    }
-    previous.current = pathname;
-  }, [pathname, queryClient]);
 
   const lesson = home.data?.today.find((l) => isSignatureOpen(l, now));
-  if (!lesson?.signatureDeadline || pathname === signatureHref(lesson)) return null;
+  if (!lesson?.signatureDeadline) return null;
 
   return (
     <div
@@ -60,11 +44,11 @@ export function SignatureAlert() {
           </p>
         </div>
       </div>
-      <Button asChild size="lg" className="bg-amber-600 text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-amber-950 dark:hover:bg-amber-400">
-        <a href={signatureHref(lesson)}>
-          <PenLine /> Émarger maintenant
-        </a>
-      </Button>
+      <SignatureButton
+        lesson={lesson}
+        size="lg"
+        className="bg-amber-600 text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-amber-950 dark:hover:bg-amber-400"
+      />
     </div>
   );
 }
