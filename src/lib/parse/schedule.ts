@@ -141,6 +141,18 @@ export function isSignatureOpen(lesson: Lesson, now: number): boolean {
   return !lesson.cancelled && lesson.signatureDeadline !== undefined && lesson.start <= now && now < lesson.signatureDeadline;
 }
 
+/**
+ * Build de test (`VITE_SIMULATE_SIGNATURE=1 bun run build`) : la séance en cours attend une signature
+ * jusqu'à 5 minutes après le chargement de la page. Sans la variable, la simulation disparaît du build.
+ */
+const SIMULATED_DEADLINE = import.meta.env.VITE_SIMULATE_SIGNATURE ? Date.now() + 5 * 60_000 : undefined;
+
+function simulateSignature(lesson: Lesson): Lesson {
+  const now = Date.now();
+  if (SIMULATED_DEADLINE === undefined || lesson.cancelled || lesson.start > now || now >= lesson.end) return lesson;
+  return { ...lesson, signature: 'unsigned', signatureDeadline: SIMULATED_DEADLINE };
+}
+
 /** Lit un calendrier `tui-calendar` (accueil : vue jour, emploi du temps : année complète). */
 export function parseCalendar(doc: ParentNode): ScheduleData | undefined {
   const el = doc.querySelector('[data-controller~="tui-calendar"]');
@@ -170,7 +182,9 @@ export function parseCalendar(doc: ParentNode): ScheduleData | undefined {
   }
 
   return {
-    lessons: rawLessons.map((l) => toLesson(l, registration, signing)).sort((a, b) => a.start - b.start),
+    lessons: rawLessons
+      .map((l) => simulateSignature(toLesson(l, registration, signing)))
+      .sort((a, b) => a.start - b.start),
     homework: rawOthers
       .filter((o) => o.type === 'event_home_work' && o.date)
       .map((o) => ({
