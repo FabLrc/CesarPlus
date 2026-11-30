@@ -27,10 +27,10 @@ jobs:
       - name: Build et archives
         run: |
           bun run zip
+          # Le zip Firefox n'est pas publié : seul le dossier .output/firefox-mv2 sert à la signature.
           bun run zip:firefox
           mkdir dist
           cp .output/cesar-plus-*-chrome.zip "dist/cesar-plus-${{ steps.v.outputs.version }}-chrome.zip"
-          cp .output/cesar-plus-*-firefox.zip "dist/cesar-plus-${{ steps.v.outputs.version }}-firefox.zip"
       - uses: actions/upload-artifact@v4
         with:
           name: cesar-plus-${{ steps.v.outputs.version }}-${{ github.sha }}

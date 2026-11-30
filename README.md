@@ -41,21 +41,23 @@ Extension Chrome/Firefox (Manifest V3) qui remplace l’interface de César par 
 ## Installation
 
 Téléchargez l’archive depuis la [dernière version](../../releases/latest) :
-`cesar-plus-X.Y.Z-chrome.zip` (Chrome, Edge, Brave…) ou `cesar-plus-X.Y.Z-firefox.xpi` (Firefox).
+`cesar-plus-X.Y.Z-chrome.zip` (Chrome, Edge, Brave, Opera…) ou `cesar-plus-X.Y.Z-firefox.xpi` (Firefox).
 
-### Ordinateur — Chrome / Edge / Brave
+Non supportés : Safari, iOS et Android (hors Firefox).
+
+### Ordinateur — Chrome / Edge / Brave / Opera
 
 1. Décompressez `cesar-plus-X.Y.Z-chrome.zip` dans un dossier que vous garderez (ne le supprimez pas).
-2. Ouvrez `chrome://extensions` (ou `edge://extensions`) et activez le **Mode développeur**.
-3. **Charger l’extension non empaquetée** → choisissez le dossier décompressé.
+2. Ouvrez la page des extensions (`chrome://extensions`, `edge://extensions`, `opera://extensions`…) et activez le **Mode développeur** (interrupteur en haut à droite sur Opera).
+3. **Charger l’extension non empaquetée** (sur Opera : **Charger l’extension décompressée**) → choisissez le dossier décompressé.
 4. Ouvrez César connecté : la nouvelle interface s’affiche.
 
 ### Ordinateur — Firefox
 
 Firefox n’installe durablement que les extensions signées par Mozilla.
 
-- Recommandé : ouvrez `cesar-plus-X.Y.Z-firefox.xpi` (version signée) dans Firefox, ou `about:addons` → ⚙ → *Installer un module depuis un fichier* → choisir le `.xpi`.
-- Temporaire (perdue au redémarrage, sans signature) : `about:debugging#/runtime/this-firefox` → *Charger un module complémentaire temporaire* → choisir `cesar-plus-X.Y.Z-firefox.zip`.
+- Ouvrez `cesar-plus-X.Y.Z-firefox.xpi` (version signée) dans Firefox, ou `about:addons` → ⚙ → *Installer un module depuis un fichier* → choisir le `.xpi`.
+- **Firefox pour Android** : l’extension n’est pas dans le catalogue Mozilla (distribution non listée), mais s’installe depuis le fichier. Téléchargez le `.xpi` sur le téléphone, puis *Paramètres* → *À propos de Firefox* → touchez cinq fois le logo, revenez dans *Paramètres* → *Installer une extension depuis un fichier*. Non testé.
 
 ### Mise à jour
 
@@ -73,9 +75,9 @@ bun run build:firefox  # → .output/firefox-mv2
 
 ### Versions et releases
 
-La version de `package.json` est la source de vérité (elle devient la version du manifeste). Pour publier : incrémenter `version` (semver), committer, pousser sur `main`. La CI (`.github/workflows/build.yml`) vérifie les types, construit les archives Chrome et Firefox, puis crée la release `vX.Y.Z` avec les zips `cesar-plus-X.Y.Z-*.zip` et des notes générées. Sans changement de version, un push ne publie rien (les archives restent disponibles comme artefacts du run).
+La version de `package.json` est la source de vérité (elle devient la version du manifeste). Pour publier : incrémenter `version` (semver), committer, pousser sur `main`. La CI (`.github/workflows/build.yml`) vérifie les types, construit les archives Chrome et Firefox, puis crée la release `vX.Y.Z` avec le zip Chrome, le `.xpi` Firefox signé et `updates.json`, plus des notes générées. Sans changement de version, un push ne publie rien (les archives restent disponibles comme artefacts du run).
 
-Le `.xpi` Firefox est signé par Mozilla en distribution « non listée » (pas de fiche sur addons.mozilla.org) : il faut les secrets de dépôt `AMO_JWT_ISSUER` et `AMO_JWT_SECRET` ([clés API AMO](https://addons.mozilla.org/developers/addon/api/key/)). Sans eux, la release ne contient que le zip Firefox non signé. L’identifiant `cesar-plus@fablrc.github.io` (`wxt.config.ts`) ne doit plus changer : Firefox le considérerait comme une autre extension.
+Le `.xpi` Firefox est signé par Mozilla en distribution « non listée » (pas de fiche sur addons.mozilla.org) : il faut les secrets de dépôt `AMO_JWT_ISSUER` et `AMO_JWT_SECRET` ([clés API AMO](https://addons.mozilla.org/developers/addon/api/key/)). Sans eux, la release ne contient pas de version Firefox. L’identifiant `cesar-plus@fablrc.github.io` (`wxt.config.ts`) ne doit plus changer : Firefox le considérerait comme une autre extension.
 
 ## Fonctionnement
 
