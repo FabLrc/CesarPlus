@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { SidebarInset, SidebarProvider, SIDEBAR_STORAGE_KEY } from '@/components/ui/sidebar';
 import { Toaster } from '@/components/ui/sonner';
 import type { ShellData } from '@/lib/parse/shell';
+import { checkForUpdate } from '@/lib/update-check';
 import { ClassicPage } from '@/pages/ClassicPage';
 import { queryClient } from './data';
 import { PageTitleContext } from './page-title';
@@ -20,6 +21,7 @@ import { ThemeProvider } from './theme';
 
 export function App({ shell }: { shell: ShellData }) {
   const [title, setTitle] = useState('');
+  useEffect(() => void checkForUpdate(), []);
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>

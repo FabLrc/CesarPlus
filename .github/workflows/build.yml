@@ -3,7 +3,6 @@ name: Build
 on:
   push:
     branches: [main]
-    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -18,29 +17,29 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
+      - name: Version
+        id: v
+        run: echo "version=$(jq -r .version package.json)" >> "$GITHUB_OUTPUT"
       - name: Build et archives
         run: |
           bun run zip
           bun run zip:firefox
           mkdir dist
-          cp .output/cesar-plus-*-chrome.zip dist/cesar-plus-chrome.zip
-          cp .output/cesar-plus-*-firefox.zip dist/cesar-plus-firefox.zip
+          cp .output/cesar-plus-*-chrome.zip "dist/cesar-plus-${{ steps.v.outputs.version }}-chrome.zip"
+          cp .output/cesar-plus-*-firefox.zip "dist/cesar-plus-${{ steps.v.outputs.version }}-firefox.zip"
       - uses: actions/upload-artifact@v4
         with:
-          name: cesar-plus
+          name: cesar-plus-${{ steps.v.outputs.version }}-${{ github.sha }}
           path: dist/*.zip
-      # Publie la dernière version de main : lien de téléchargement stable.
-      - name: Release "latest"
+      # Une release vX.Y.Z est créée quand la version de package.json change sur main.
+      - name: Release
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete latest --cleanup-tag --yes || true
-          gh release create latest dist/*.zip --target "$GITHUB_SHA" \
-            --title "César+ (dernière version)" \
-            --notes "Build automatique du commit ${GITHUB_SHA::7}. Voir le README pour l'installation."
-      - name: Release versionnée
-        if: startsWith(github.ref, 'refs/tags/v')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/*.zip --title "César+ $GITHUB_REF_NAME" --generate-notes
+          tag="v${{ steps.v.outputs.version }}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag déjà publiée : augmenter la version dans package.json pour en publier une nouvelle."
+          else
+            gh release create "$tag" dist/*.zip --target "$GITHUB_SHA" --title "César+ $tag" --generate-notes
+          fi

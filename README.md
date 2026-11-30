@@ -5,11 +5,11 @@ Extension Chrome/Firefox (Manifest V3) qui remplace l’interface de [César](ht
 ## Installation
 
 Téléchargez l’archive depuis la [dernière version](../../releases/latest) :
-`cesar-plus-chrome.zip` (Chrome, Edge, Brave, Kiwi…) ou `cesar-plus-firefox.zip` (Firefox).
+`cesar-plus-X.Y.Z-chrome.zip` (Chrome, Edge, Brave…) ou `cesar-plus-X.Y.Z-firefox.zip` (Firefox).
 
 ### Ordinateur — Chrome / Edge / Brave
 
-1. Décompressez `cesar-plus-chrome.zip` dans un dossier que vous garderez (ne le supprimez pas).
+1. Décompressez `cesar-plus-X.Y.Z-chrome.zip` dans un dossier que vous garderez (ne le supprimez pas).
 2. Ouvrez `chrome://extensions` (ou `edge://extensions`) et activez le **Mode développeur**.
 3. **Charger l’extension non empaquetée** → choisissez le dossier décompressé.
 4. Ouvrez César connecté : la nouvelle interface s’affiche.
@@ -17,31 +17,33 @@ Téléchargez l’archive depuis la [dernière version](../../releases/latest) :
 ### Ordinateur — Firefox
 
 Firefox refuse les extensions non signées de façon permanente. Deux options :
-- Temporaire (perdue au redémarrage) : `about:debugging#/runtime/this-firefox` → *Charger un module complémentaire temporaire* → choisir `cesar-plus-firefox.zip`.
+- Temporaire (perdue au redémarrage) : `about:debugging#/runtime/this-firefox` → *Charger un module complémentaire temporaire* → choisir `cesar-plus-X.Y.Z-firefox.zip`.
 - Permanente : Firefox Developer Edition / Nightly / ESR, avec `xpinstall.signatures.required` à `false` dans `about:config`, puis `about:addons` → ⚙ → *Installer depuis un fichier*.
 
 ### Téléphone (Android)
 
-Chrome mobile ne permet pas les extensions. Utilisez **[Kiwi Browser](https://kiwibrowser.com/)** (ou un autre navigateur Android basé sur Chromium acceptant les extensions) :
-1. Téléchargez `cesar-plus-chrome.zip` sur le téléphone.
-2. Dans Kiwi : menu ⋮ → **Extensions** → activer **Mode développeur** → **+ (from .zip/.crx/.user.js)** → choisir le zip.
-3. Ouvrez César dans Kiwi.
+Chrome mobile ne gère pas les extensions. Deux navigateurs conviennent :
 
-iOS : non supporté (Safari exige une app signée).
+- **Microsoft Edge** (Google Play) : l’installation depuis un zip n’y est pas possible, il faut publier l’extension sur Edge Add-ons (non fait pour l’instant).
+- **Firefox** : n’accepte que les modules signés et marqués compatibles Android, installables depuis le menu ⋮ → *Modules complémentaires* (catalogue Mozilla). Le zip de ce dépôt n’est pas signé : l’installation permanente suppose une publication sur addons.mozilla.org (non faite pour l’instant).
+
+iOS : impossible.
 
 ### Mise à jour
 
-Retéléchargez la dernière archive et remplacez l’ancienne (sur Chrome, bouton ↻ de l’extension).
+Une extension installée depuis un zip ne se met pas à jour toute seule. César+ vérifie à l’ouverture si une release plus récente existe et affiche une notification avec un lien de téléchargement. Décompressez ensuite la nouvelle archive à la place de l’ancienne (sur Chrome, bouton ↻ de l’extension).
 
 ## Développement
 
 ```bash
 bun install
 bun run dev            # ou: bun run build → .output/chrome-mv3
-bun run build:firefox  # → .output/firefox-mv3
+bun run build:firefox  # → .output/firefox-mv2
 ```
 
-La CI (`.github/workflows/build.yml`) vérifie les types, construit les archives Chrome et Firefox et les publie à chaque push sur `main` dans la release `latest` ; un tag `vX.Y.Z` crée une release versionnée.
+### Versions et releases
+
+La version de `package.json` est la source de vérité (elle devient la version du manifeste). Pour publier : incrémenter `version` (semver), committer, pousser sur `main`. La CI (`.github/workflows/build.yml`) vérifie les types, construit les archives Chrome et Firefox, puis crée la release `vX.Y.Z` avec les zips `cesar-plus-X.Y.Z-*.zip` et des notes générées. Sans changement de version, un push ne publie rien (les archives restent disponibles comme artefacts du run).
 
 ## Fonctionnement
 
