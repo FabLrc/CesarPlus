@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { ShellData } from '@/lib/parse/shell';
+import { siteFetch } from './data';
 
 export const ShellContext = createContext<ShellData | null>(null);
 
@@ -16,7 +17,7 @@ export async function switchSession(shell: ShellData, session: string) {
   const body = new FormData();
   body.set(form.field, session);
   body.set(form.tokenField, form.token);
-  const response = await fetch(form.action, { method: 'POST', body, credentials: 'same-origin' });
+  const response = await siteFetch(form.action, { method: 'POST', body, credentials: 'same-origin' });
   if (!response.ok) throw new Error(`Changement de session refusé (${response.status}).`);
   location.reload();
 }

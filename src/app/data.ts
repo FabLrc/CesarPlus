@@ -32,13 +32,29 @@ export class SessionExpiredError extends Error {
   }
 }
 
+declare global {
+  /** Firefox : fenêtre de la page vue depuis le content script. Absente de Chrome. */
+  var content: Pick<Window, 'fetch'> | undefined;
+}
+
+/**
+ * Requête vers César telle que la page l'enverrait. Dans un content script Firefox, le `fetch` global
+ * ne résout pas les chemins relatifs et part sans l'en-tête `Origin` de la page : `content.fetch` est
+ * celui de la page. Chrome n'a pas `content` et son `fetch` se comporte déjà ainsi.
+ */
+export function siteFetch(path: string, init?: RequestInit): Promise<Response> {
+  const url = new URL(path, location.href).href;
+  // `window.content` peut aussi désigner un élément `id="content"` de la page : on vérifie la méthode.
+  return typeof globalThis.content?.fetch === 'function' ? globalThis.content.fetch(url, init) : fetch(url, init);
+}
+
 export async function loadPage(href: string): Promise<Document> {
   if (initial?.href === href) {
     const { doc } = initial;
     initial = undefined;
     return doc;
   }
-  const response = await fetch(href, { credentials: 'same-origin', headers: { Accept: 'text/html' } });
+  const response = await siteFetch(href, { credentials: 'same-origin', headers: { Accept: 'text/html' } });
   if (new URL(response.url).pathname.startsWith('/connexion')) {
     location.assign(`/connexion?referer=${encodeURIComponent(location.pathname)}`);
     throw new SessionExpiredError();
