@@ -57,7 +57,7 @@ Non supportés : Safari, iOS et Android (hors Firefox).
 Firefox n’installe durablement que les extensions signées par Mozilla.
 
 - Ouvrez `cesar-plus-X.Y.Z-firefox.xpi` (version signée) dans Firefox, ou `about:addons` → ⚙ → *Installer un module depuis un fichier* → choisir le `.xpi`.
-- **Firefox pour Android** : l’extension n’est pas dans le catalogue Mozilla (distribution non listée), mais s’installe depuis le fichier. Téléchargez le `.xpi` sur le téléphone, puis *Paramètres* → *À propos de Firefox* → touchez cinq fois le logo, revenez dans *Paramètres* → *Installer une extension depuis un fichier*. Non testé.
+- **Firefox pour Android** : l’extension n’est pas dans le catalogue Mozilla (distribution non listée), mais s’installe depuis le fichier. Téléchargez le `.xpi` sur le téléphone, puis *Paramètres* → *À propos de Firefox* → touchez cinq fois le logo, revenez dans *Paramètres* → *Installer une extension depuis un fichier*. Testé et fonctionnel sur Android.
 
 ### Mise à jour
 
