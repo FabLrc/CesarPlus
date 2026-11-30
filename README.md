@@ -41,7 +41,7 @@ Extension Chrome/Firefox (Manifest V3) qui remplace l’interface de César par 
 ## Installation
 
 Téléchargez l’archive depuis la [dernière version](../../releases/latest) :
-`cesar-plus-X.Y.Z-chrome.zip` (Chrome, Edge, Brave…) ou `cesar-plus-X.Y.Z-firefox.zip` (Firefox).
+`cesar-plus-X.Y.Z-chrome.zip` (Chrome, Edge, Brave…) ou `cesar-plus-X.Y.Z-firefox.xpi` (Firefox).
 
 ### Ordinateur — Chrome / Edge / Brave
 
@@ -52,10 +52,10 @@ Téléchargez l’archive depuis la [dernière version](../../releases/latest) :
 
 ### Ordinateur — Firefox
 
-Firefox refuse les extensions non signées de façon permanente. Deux options :
+Firefox n’installe durablement que les extensions signées par Mozilla.
 
-- Temporaire (perdue au redémarrage) : `about:debugging#/runtime/this-firefox` → *Charger un module complémentaire temporaire* → choisir `cesar-plus-X.Y.Z-firefox.zip`.
-- Permanente : Firefox Developer Edition / Nightly / ESR, avec `xpinstall.signatures.required` à `false` dans `about:config`, puis `about:addons` → ⚙ → *Installer depuis un fichier*.
+- Recommandé : ouvrez `cesar-plus-X.Y.Z-firefox.xpi` (version signée) dans Firefox, ou `about:addons` → ⚙ → *Installer un module depuis un fichier* → choisir le `.xpi`.
+- Temporaire (perdue au redémarrage, sans signature) : `about:debugging#/runtime/this-firefox` → *Charger un module complémentaire temporaire* → choisir `cesar-plus-X.Y.Z-firefox.zip`.
 
 ### Mise à jour
 
@@ -72,6 +72,8 @@ bun run build:firefox  # → .output/firefox-mv2
 ### Versions et releases
 
 La version de `package.json` est la source de vérité (elle devient la version du manifeste). Pour publier : incrémenter `version` (semver), committer, pousser sur `main`. La CI (`.github/workflows/build.yml`) vérifie les types, construit les archives Chrome et Firefox, puis crée la release `vX.Y.Z` avec les zips `cesar-plus-X.Y.Z-*.zip` et des notes générées. Sans changement de version, un push ne publie rien (les archives restent disponibles comme artefacts du run).
+
+Le `.xpi` Firefox est signé par Mozilla en distribution « non listée » (pas de fiche sur addons.mozilla.org) : il faut les secrets de dépôt `AMO_JWT_ISSUER` et `AMO_JWT_SECRET` ([clés API AMO](https://addons.mozilla.org/developers/addon/api/key/)). Sans eux, la release ne contient que le zip Firefox non signé. L’identifiant `cesar-plus@fablrc.github.io` (`wxt.config.ts`) ne doit plus changer : Firefox le considérerait comme une autre extension.
 
 ## Fonctionnement
 
