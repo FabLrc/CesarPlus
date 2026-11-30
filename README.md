@@ -17,6 +17,7 @@ Téléchargez l’archive depuis la [dernière version](../../releases/latest) :
 ### Ordinateur — Firefox
 
 Firefox refuse les extensions non signées de façon permanente. Deux options :
+
 - Temporaire (perdue au redémarrage) : `about:debugging#/runtime/this-firefox` → *Charger un module complémentaire temporaire* → choisir `cesar-plus-X.Y.Z-firefox.zip`.
 - Permanente : Firefox Developer Edition / Nightly / ESR, avec `xpinstall.signatures.required` à `false` dans `about:config`, puis `about:addons` → ⚙ → *Installer depuis un fichier*.
 
@@ -69,7 +70,5 @@ Ajouter un composant shadcn : `bunx --bun shadcn@latest add <composant>` (vérif
 
 - Les sélecteurs dépendent du HTML de César : une refonte du site peut casser une page (repli automatique proposé).
 - L'emploi du temps annuel suit l'année scolaire (septembre → août) ; les couleurs de matières sont attribuées dans l'ordre de leur première séance (10 teintes, réutilisées au-delà).
-- César ne fournit pas de texte alternatif pour les images d'actualités ni la signification des pastilles RI / RP / CVEC et du statut AMA : elles ne peuvent pas être mieux décrites.
-- WXT 0.21 ne reconnaît pas un chemin de projet contenant `+` (le dossier `Cesar+`) : `bun run build` échoue avec `cssModulesCache`. Construire depuis une copie dont le chemin n'en contient pas, ex. `rsync -a --exclude node_modules --exclude .output ./ /tmp/cesar-plus/ && ln -s "$PWD/node_modules" /tmp/cesar-plus/ && (cd /tmp/cesar-plus && bun run build)`, puis copier `.output/chrome-mv3`.
-- *Mes notes* : seul l’état « aucune note publiée » est réécrit ; dès que des notes existent, la page s’affiche dans l’interface d’origine.
+
 - Les pages affichées en iframe gardent le style d’origine (clair), y compris en thème sombre.
