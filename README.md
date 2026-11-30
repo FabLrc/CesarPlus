@@ -1,6 +1,41 @@
+<div align="center">
+
 # César+
 
-Extension Chrome/Firefox (Manifest V3) qui remplace l’interface de [César](https://cesar.emineo-education.fr/) par une interface moderne inspirée de [shadcn/ui](https://ui.shadcn.com/), sans accès au code source du site.
+**Une interface moderne pour [César](https://cesar.emineo-education.fr/), l’intranet étudiant d’Emineo Éducation.**
+
+Extension Chrome/Firefox (Manifest V3) qui remplace l’interface de César par une interface inspirée de [shadcn/ui](https://ui.shadcn.com/), sans accès au code source du site.
+
+[![Dernière version](https://img.shields.io/github/v/release/FabLrc/CesarPlus?label=version&color=14b8a6)](../../releases/latest)
+[![Build](https://img.shields.io/github/actions/workflow/status/FabLrc/CesarPlus/build.yml?branch=main&label=build)](../../actions/workflows/build.yml)
+[![Téléchargements](https://img.shields.io/github/downloads/FabLrc/CesarPlus/total?color=0ea5e9)](../../releases)
+
+![Chrome](https://img.shields.io/badge/Chrome-supporté-4285F4?logo=googlechrome&logoColor=white)
+![Firefox](https://img.shields.io/badge/Firefox-supporté-FF7139?logo=firefoxbrowser&logoColor=white)
+![Manifest V3](https://img.shields.io/badge/Manifest-V3-555)
+
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
+![shadcn/ui](https://img.shields.io/badge/shadcn%2Fui-000?logo=shadcnui&logoColor=white)
+![WXT](https://img.shields.io/badge/WXT-0.21-67D55E)
+![Bun](https://img.shields.io/badge/Bun-000?logo=bun&logoColor=white)
+
+<img src="docs/avant-apres.png" alt="Avant / après : l’interface d’origine de César (claire) à gauche, César+ (sombre) à droite" width="100%">
+
+[Installation](#installation) · [Fonctionnalités](#fonctionnalités) · [Développement](#développement) · [Fonctionnement](#fonctionnement) · [Limites connues](#limites-connues)
+
+</div>
+
+## Fonctionnalités
+
+- 🏠 **Accueil** : prochain cours, heures de la semaine, absences, devoirs à rendre, tuteur, jalons du livret, actualités.
+- 📅 **Emploi du temps** : vues semaine et liste, détail d’une séance, export `.ics`.
+- 📚 **Mes cours** : progression horaire et AMA.
+- 🗂️ **Absences, notes, fiche étudiant, fichiers** : pages réécrites ; les autres pages restent accessibles dans l’interface d’origine.
+- ⌨️ **Palette de commandes** (`⌘K` / `Ctrl K`) et raccourcis clavier.
+- 🌗 **Thème** Clair / Sombre / Système, accessibilité soignée.
+- ↩️ **Repli** vers l’ancienne interface à tout moment.
 
 ## Installation
 
@@ -70,5 +105,4 @@ Ajouter un composant shadcn : `bunx --bun shadcn@latest add <composant>` (vérif
 
 - Les sélecteurs dépendent du HTML de César : une refonte du site peut casser une page (repli automatique proposé).
 - L'emploi du temps annuel suit l'année scolaire (septembre → août) ; les couleurs de matières sont attribuées dans l'ordre de leur première séance (10 teintes, réutilisées au-delà).
-
 - Les pages affichées en iframe gardent le style d’origine (clair), y compris en thème sombre.
