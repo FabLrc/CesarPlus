@@ -1,0 +1,8 @@
+node_modules
+.output
+.wxt
+web-ext.config.ts
+# Copies HTML locales des pages César : contiennent des données personnelles
+.fixtures
+*.log
+.DS_Store

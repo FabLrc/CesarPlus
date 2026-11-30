@@ -1,0 +1,103 @@
+import { QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
+import { parseAbsences } from '@/lib/parse/absences';
+import { parseCourses } from '@/lib/parse/courses';
+import { parseFiles } from '@/lib/parse/files';
+import { parseGrades } from '@/lib/parse/grades';
+import { parseHome } from '@/lib/parse/home';
+import { parseCalendar, type ScheduleData } from '@/lib/parse/schedule';
+import { parseStudent } from '@/lib/parse/student';
+import { assignSubjectColors } from '@/lib/subject-colors';
+
+export const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 2 * 60_000,
+      // L'emploi du temps pèse plusieurs Mo : pas de rechargement à chaque retour sur l'onglet.
+      refetchOnWindowFocus: false,
+      retry: 1,
+    },
+  },
+});
+
+let initial: { href: string; doc: Document } | undefined;
+
+/** Le document chargé par le navigateur sert la première requête de la même page (pas de double chargement). */
+export function setInitialDocument(href: string, doc: Document) {
+  initial = { href, doc };
+}
+
+export class SessionExpiredError extends Error {
+  constructor() {
+    super('Session César expirée');
+  }
+}
+
+export async function loadPage(href: string): Promise<Document> {
+  if (initial?.href === href) {
+    const { doc } = initial;
+    initial = undefined;
+    return doc;
+  }
+  const response = await fetch(href, { credentials: 'same-origin', headers: { Accept: 'text/html' } });
+  if (new URL(response.url).pathname.startsWith('/connexion')) {
+    location.assign(`/connexion?referer=${encodeURIComponent(location.pathname)}`);
+    throw new SessionExpiredError();
+  }
+  if (!response.ok) throw new Error(`César a répondu ${response.status} pour ${href}`);
+  return new DOMParser().parseFromString(await response.text(), 'text/html');
+}
+
+const EMPTY_SCHEDULE: ScheduleData = { lessons: [], homework: [], subjects: [] };
+
+/** Options partagées : la palette de commandes exporte le calendrier sans passer par la page. */
+export const scheduleQuery = queryOptions({
+  queryKey: ['page', '/emploi-du-temps'],
+  queryFn: async () => {
+    const schedule = parseCalendar(await loadPage('/emploi-du-temps')) ?? EMPTY_SCHEDULE;
+    // Les séances sont triées par date : ordre d'apparition chronologique, puis matières sans séance.
+    assignSubjectColors([...schedule.lessons.map((l) => l.subjectId), ...schedule.subjects.map((s) => s.id)]);
+    return schedule;
+  },
+  staleTime: 10 * 60_000,
+});
+
+export function useSchedule() {
+  return useQuery(scheduleQuery);
+}
+
+export function useHome() {
+  return useQuery({ queryKey: ['page', '/'], queryFn: async () => parseHome(await loadPage('/')) });
+}
+
+export function useCourses(enabled = true) {
+  return useQuery({
+    queryKey: ['page', '/mes-cours'],
+    queryFn: async () => parseCourses(await loadPage('/mes-cours')),
+    enabled,
+  });
+}
+
+export function useAbsences() {
+  return useQuery({
+    queryKey: ['page', '/mes-absences'],
+    queryFn: async () => parseAbsences(await loadPage('/mes-absences')),
+  });
+}
+
+export function useStudent() {
+  return useQuery({
+    queryKey: ['page', '/fiche-etudiant'],
+    queryFn: async () => parseStudent(await loadPage('/fiche-etudiant')),
+  });
+}
+
+export function useFiles() {
+  return useQuery({
+    queryKey: ['page', '/profil/fichiers'],
+    queryFn: async () => parseFiles(await loadPage('/profil/fichiers')),
+  });
+}
+
+export function useGrades() {
+  return useQuery({ queryKey: ['page', '/mes-notes'], queryFn: async () => parseGrades(await loadPage('/mes-notes')) });
+}
