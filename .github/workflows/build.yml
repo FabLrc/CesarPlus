@@ -6,19 +6,26 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Moindre privilège : seul le job `release` obtient `contents: write`, et seul son étape de signature lit les secrets AMO.
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Exécute le code des PR (scripts d'installation, build) : aucun secret ni droit d'écriture ici.
   build:
     runs-on: ubuntu-latest
-    env:
-      # Clés API addons.mozilla.org (secrets du dépôt) : sans elles, pas de .xpi signé.
-      AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
-      AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.v.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
       - name: Version
@@ -27,22 +34,44 @@ jobs:
       - name: Build et archives
         run: |
           bun run zip
-          # Le zip Firefox n'est pas publié : seul le dossier .output/firefox-mv2 sert à la signature.
           bun run zip:firefox
-          mkdir dist
+          mkdir -p dist release
           cp .output/cesar-plus-*-chrome.zip "dist/cesar-plus-${{ steps.v.outputs.version }}-chrome.zip"
-      - uses: actions/upload-artifact@v4
+          # Entrées du job `release` : le dossier Firefox sert à la signature (le zip Firefox n'est pas publié).
+          cp dist/*.zip release/
+          cp -r .output/firefox-mv2 release/firefox-mv2
+          cp .output/cesar-plus-*-sources.zip release/sources.zip
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: cesar-plus-${{ steps.v.outputs.version }}-${{ github.sha }}
           path: dist/*.zip
-      # Une release vX.Y.Z est créée quand la version de package.json change sur main.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        with:
+          name: release-inputs
+          path: release
+          retention-days: 1
+
+  # Une release vX.Y.Z est créée quand la version de package.json change sur main.
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-inputs
+          path: release
       - name: Nouvelle version ?
         id: release
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          tag="v${{ steps.v.outputs.version }}"
+          tag="v${{ needs.build.outputs.version }}"
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "Release $tag déjà publiée : augmenter la version dans package.json pour en publier une nouvelle."
             echo "new=false" >> "$GITHUB_OUTPUT"
@@ -51,29 +80,41 @@ jobs:
           fi
       # Firefox (hors Developer Edition / Nightly / ESR) n'installe durablement que des extensions signées par Mozilla.
       # Signature « non listée » : le .xpi est distribué ici, pas sur addons.mozilla.org. Une version ne se signe qu'une fois.
+      # Clés API addons.mozilla.org (secrets du dépôt) : sans elles, pas de .xpi signé. Lues par cette seule étape.
       - name: Signature Firefox
-        if: steps.release.outputs.new == 'true' && env.AMO_JWT_ISSUER != ''
+        if: steps.release.outputs.new == 'true'
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
         run: |
+          if [ -z "$AMO_JWT_ISSUER" ]; then
+            echo "Secrets AMO absents : release sans version Firefox."
+            exit 0
+          fi
           bunx web-ext@10 sign --channel unlisted \
-            --source-dir .output/firefox-mv2 \
-            --upload-source-code .output/cesar-plus-*-sources.zip \
+            --source-dir release/firefox-mv2 \
+            --upload-source-code release/sources.zip \
             --artifacts-dir signed \
             --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET"
-          v="${{ steps.v.outputs.version }}"
-          xpi="dist/cesar-plus-$v-firefox.xpi"
+          v="${{ needs.build.outputs.version }}"
+          xpi="release/cesar-plus-$v-firefox.xpi"
           mv signed/*.xpi "$xpi"
           # Manifeste lu par Firefox via `update_url` (releases/latest/download/updates.json).
           jq -n \
-            --arg id "$(jq -r .browser_specific_settings.gecko.id .output/firefox-mv2/manifest.json)" \
+            --arg id "$(jq -r .browser_specific_settings.gecko.id release/firefox-mv2/manifest.json)" \
             --arg version "$v" \
             --arg link "https://github.com/${{ github.repository }}/releases/download/v$v/cesar-plus-$v-firefox.xpi" \
             --arg hash "sha256:$(sha256sum "$xpi" | cut -d' ' -f1)" \
             '{addons: {($id): {updates: [{version: $version, update_link: $link, update_hash: $hash}]}}}' \
-            > dist/updates.json
+            > release/updates.json
       - name: Release
         if: steps.release.outputs.new == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          tag="v${{ steps.v.outputs.version }}"
-          gh release create "$tag" dist/* --target "$GITHUB_SHA" --title "César+ $tag" --generate-notes
+          tag="v${{ needs.build.outputs.version }}"
+          assets=(release/cesar-plus-*.zip release/cesar-plus-*.xpi release/updates.json)
+          existing=()
+          for f in "${assets[@]}"; do [ -e "$f" ] && existing+=("$f"); done
+          gh release create "$tag" "${existing[@]}" --target "$GITHUB_SHA" --title "César+ $tag" --generate-notes

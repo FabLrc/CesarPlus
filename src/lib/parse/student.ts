@@ -1,4 +1,4 @@
-import { pageTitle } from './dom';
+import { pageTitle, ParseError } from './dom';
 import { type BookletPhase, type Person, parseBooklet, parsePersonByTitle } from './people';
 
 export interface StudentData {
@@ -10,9 +10,11 @@ export interface StudentData {
 }
 
 export function parseStudent(doc: Document): StudentData {
+  const student = parsePersonByTitle(doc, /^étudiant$/i);
+  if (!student) throw new ParseError('Fiche étudiant', 'la carte « Étudiant »');
   return {
     title: pageTitle(doc),
-    student: parsePersonByTitle(doc, /^étudiant$/i),
+    student,
     schoolTutor: parsePersonByTitle(doc, /^tuteur école$/i),
     companyTutor: parsePersonByTitle(doc, /^maître d.apprentissage$/i),
     booklet: parseBooklet(doc),

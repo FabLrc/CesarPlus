@@ -1,5 +1,13 @@
 /** Helpers de lecture du HTML rendu par César (Symfony/Twig). */
 
+/** Structure attendue absente de la page : César a probablement changé son HTML (≠ page légitimement vide). */
+export class ParseError extends Error {
+  constructor(page: string, missing: string) {
+    super(`La page « ${page} » n’a plus la structure attendue (${missing} introuvable).`);
+    this.name = 'ParseError';
+  }
+}
+
 export function clean(value: string | null | undefined): string {
   return (value ?? '').replace(/\s+/g, ' ').trim();
 }

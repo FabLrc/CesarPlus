@@ -1,4 +1,4 @@
-import { attr, text } from './dom';
+import { attr, ParseError, text } from './dom';
 
 export interface FileLink {
   name: string;
@@ -42,6 +42,7 @@ function groupContainer(h3: Element, sectionBody: Element): Element {
 }
 
 export function parseFiles(doc: Document): FilesData {
+  if (!doc.querySelector('main h2')) throw new ParseError('Mes fichiers', 'les sections de fichiers');
   const tabs = [...doc.querySelectorAll('main .nav-pills a.nav-link')].map((a) => ({
     label: text(a),
     href: a.getAttribute('href') ?? '',

@@ -1,10 +1,11 @@
 import { QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
 import { parseAbsences } from '@/lib/parse/absences';
 import { parseCourses } from '@/lib/parse/courses';
+import { ParseError } from '@/lib/parse/dom';
 import { parseFiles } from '@/lib/parse/files';
 import { parseGrades } from '@/lib/parse/grades';
 import { parseHome } from '@/lib/parse/home';
-import { type Lesson, parseCalendar, type ScheduleData } from '@/lib/parse/schedule';
+import { type Lesson, parseCalendar } from '@/lib/parse/schedule';
 import { parseStudent } from '@/lib/parse/student';
 import { assignSubjectColors } from '@/lib/subject-colors';
 
@@ -14,7 +15,8 @@ export const queryClient = new QueryClient({
       staleTime: 2 * 60_000,
       // L'emploi du temps pèse plusieurs Mo : pas de rechargement à chaque retour sur l'onglet.
       refetchOnWindowFocus: false,
-      retry: 1,
+      // Une page dont la structure a changé ne se corrigera pas en la relisant.
+      retry: (count, error) => count < 1 && !(error instanceof ParseError),
     },
   },
 });
@@ -63,13 +65,12 @@ export async function loadPage(href: string): Promise<Document> {
   return new DOMParser().parseFromString(await response.text(), 'text/html');
 }
 
-const EMPTY_SCHEDULE: ScheduleData = { lessons: [], homework: [], subjects: [] };
-
 /** Options partagées : la palette de commandes exporte le calendrier sans passer par la page. */
 export const scheduleQuery = queryOptions({
   queryKey: ['page', '/emploi-du-temps'],
   queryFn: async () => {
-    const schedule = parseCalendar(await loadPage('/emploi-du-temps')) ?? EMPTY_SCHEDULE;
+    const schedule = parseCalendar(await loadPage('/emploi-du-temps'));
+    if (!schedule) throw new ParseError('Emploi du temps', 'le calendrier');
     // Les séances sont triées par date : ordre d'apparition chronologique, puis matières sans séance.
     assignSubjectColors([...schedule.lessons.map((l) => l.subjectId), ...schedule.subjects.map((s) => s.id)]);
     return schedule;

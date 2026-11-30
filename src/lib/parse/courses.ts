@@ -1,4 +1,4 @@
-import { attr, text } from './dom';
+import { attr, ParseError, text } from './dom';
 
 export interface CourseRow {
   id: string;
@@ -16,6 +16,7 @@ export interface CoursesData {
 }
 
 export function parseCourses(doc: Document): CoursesData {
+  if (!doc.querySelector('#courseList, #myCourseListResults')) throw new ParseError('Mes cours', 'la liste des cours');
   const rows = [...doc.querySelectorAll('#courseList tbody tr')].map((tr) => {
     const cells = [...tr.querySelectorAll(':scope > td')];
     const link = cells[0]?.querySelector('a[href]');

@@ -1,4 +1,4 @@
-import { text } from './dom';
+import { ParseError, text } from './dom';
 
 export interface AbsenceRow {
   id: string;
@@ -25,6 +25,7 @@ export interface AbsencesData {
 }
 
 export function parseAbsences(doc: Document): AbsencesData {
+  if (!doc.querySelector('#studentsList, #anticipated_absences_list')) throw new ParseError('Mes absences', 'le tableau des absences');
   const rows = [...doc.querySelectorAll('#studentsList tbody tr')]
     .filter((tr) => tr.querySelectorAll(':scope > td').length >= 6)
     .map((tr) => {

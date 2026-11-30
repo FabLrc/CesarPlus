@@ -1,4 +1,4 @@
-import { attr, findCardByTitle, text } from './dom';
+import { attr, findCardByTitle, ParseError, text } from './dom';
 import { type BookletPhase, type Person, parseBooklet, parsePersonByTitle } from './people';
 import { type Lesson, parseCalendar } from './schedule';
 
@@ -18,6 +18,8 @@ export interface HomeData {
 }
 
 export function parseHome(doc: Document): HomeData {
+  const calendar = parseCalendar(doc);
+  if (!calendar) throw new ParseError('Accueil', 'le calendrier du jour');
   const homeworkCard = findCardByTitle(doc, /devoirs/i);
   const homework: HomeData['homework'] = [];
   for (const dateCol of homeworkCard?.querySelectorAll('.col-4') ?? []) {
@@ -33,7 +35,7 @@ export function parseHome(doc: Document): HomeData {
   const lastSpans = [...(lastLink?.querySelectorAll('span') ?? [])].map(text);
 
   return {
-    today: parseCalendar(doc)?.lessons ?? [],
+    today: calendar.lessons,
     homework,
     booklet: parseBooklet(doc),
     news: [...doc.querySelectorAll('.swiper-slide a[href]')].map((a) => ({

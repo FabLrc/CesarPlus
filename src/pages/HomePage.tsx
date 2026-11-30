@@ -107,7 +107,9 @@ export function HomePage() {
                 </span>
               </button>
             ) : (
-              <span className="text-muted-foreground">{schedule.isPending ? 'Chargement…' : 'Aucun cours prévu'}</span>
+              <span className="text-muted-foreground">
+                {schedule.isPending ? 'Chargement…' : schedule.isError ? 'Emploi du temps indisponible' : 'Aucun cours prévu'}
+              </span>
             )}
           </CardFooter>
         </SpotlightCard>
@@ -116,17 +118,28 @@ export function HomePage() {
           <CardHeader>
             <CardDescription>Cette semaine</CardDescription>
             <CardTitle as="div" className={KPI_VALUE}>
-              {schedule.isPending ? <Skeleton className="h-8 w-20" /> : formatHours(weekHours)}
+              {schedule.isPending ? <Skeleton className="h-8 w-20" /> : schedule.isError ? '—' : formatHours(weekHours)}
             </CardTitle>
             <CardAction>
               <CalendarCheck className="size-4 text-muted-foreground" aria-hidden />
             </CardAction>
           </CardHeader>
           <CardFooter className="flex-col items-start gap-1 text-xs sm:text-sm">
-            <span className="font-medium">{plural(week.length, 'séance')}</span>
-            <a href="/emploi-du-temps" className={`text-muted-foreground hover:underline ${STRETCHED_LINK}`}>
-              {formatHours(weekRemaining)} {weekRemaining > 0 ? 'restantes' : 'restante'}
-            </a>
+            {schedule.isError ? (
+              <>
+                <span className="font-medium">Données indisponibles</span>
+                <Button variant="outline" size="xs" className="relative z-10" onClick={() => schedule.refetch()}>
+                  Réessayer
+                </Button>
+              </>
+            ) : (
+              <>
+                <span className="font-medium">{plural(week.length, 'séance')}</span>
+                <a href="/emploi-du-temps" className={`text-muted-foreground hover:underline ${STRETCHED_LINK}`}>
+                  {formatHours(weekRemaining)} {weekRemaining > 0 ? 'restantes' : 'restante'}
+                </a>
+              </>
+            )}
           </CardFooter>
         </SpotlightCard>
 

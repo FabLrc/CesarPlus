@@ -1,9 +1,11 @@
-import { AlertCircle, Bug, RefreshCw } from 'lucide-react';
+import { AlertCircle, Bug, PanelTop, RefreshCw } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePageTitle } from '@/app/page-title';
+import { navigate } from '@/app/router';
+import { ParseError } from '@/lib/parse/dom';
 import { reportIssueUrl } from '@/lib/repo';
 
 export function PageHeader({
@@ -59,6 +61,11 @@ export function PageError({ error, onRetry }: { error: unknown; onRetry?: () => 
           {onRetry && (
             <Button variant="outline" size="sm" onClick={onRetry}>
               <RefreshCw /> Réessayer
+            </Button>
+          )}
+          {error instanceof ParseError && (
+            <Button variant="outline" size="sm" onClick={() => navigate(location.pathname + location.search, { classic: true, replace: true })}>
+              <PanelTop /> Ouvrir avec l’interface d’origine
             </Button>
           )}
           <ReportIssueButton error={error} />
