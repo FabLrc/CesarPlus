@@ -63,7 +63,7 @@ Firefox n’installe durablement que les extensions signées par Mozilla.
 
 Sur Firefox, le `.xpi` signé se met à jour automatiquement (vérification quotidienne de Firefox, ou `about:addons` → ⚙ → *Rechercher des mises à jour*) à partir de la version 0.2.2 ; depuis une version antérieure, installez une fois le `.xpi` 0.2.2 à la main.
 
-Sur Chrome, une extension installée depuis un zip ne se met pas à jour toute seule. César+ vérifie à l’ouverture si une release plus récente existe et affiche une notification avec un lien de téléchargement. Décompressez ensuite la nouvelle archive à la place de l’ancienne (bouton ↻ de l’extension).
+Sur Chrome, une extension installée depuis un zip ne se met pas à jour toute seule. César+ vérifie à l’ouverture (au plus toutes les 6 heures, la réponse de GitHub étant mise en cache) si une release plus récente existe et affiche une notification avec un lien de téléchargement. Fermée, elle revient à l’ouverture suivante du site tant que la mise à jour n’est pas installée. Décompressez ensuite la nouvelle archive à la place de l’ancienne (bouton ↻ de l’extension).
 
 ## Développement
 

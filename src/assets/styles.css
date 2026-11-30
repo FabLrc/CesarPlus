@@ -193,6 +193,155 @@ html.dark .spotlight-card::before {
   );
 }
 
+/*
+ * Animations d'apparition. Elles n'agissent qu'au montage des éléments (`backwards` : aucun état résiduel,
+ * donc pas de contexte d'empilement ni de décalage une fois terminées) ; une nouvelle page ou une nouvelle
+ * vue remonte ses nœuds et rejoue donc l'entrée.
+ *   .page-enter   : enfants directs en cascade (blocs d'une page, voir RouteView)
+ *   .reveal-list  : enfants directs d'une grille/liste/tableau en cascade, après le bloc qui les contient
+ *   .reveal-item  : un élément seul, rang via --i (style={{ '--i': n }})
+ *   .reveal-fade  : fondu simple (changement de vue)
+ */
+@keyframes cesar-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes cesar-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes cesar-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes cesar-fill {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes cesar-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+
+:root {
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.page-enter {
+  --reveal-step: 70ms;
+}
+.reveal-list {
+  --reveal-delay: 140ms;
+  --reveal-step: 45ms;
+}
+.reveal-list .reveal-list {
+  --reveal-delay: 260ms;
+}
+.page-enter > *,
+.reveal-list > *,
+.reveal-item {
+  --i: 0;
+  animation: cesar-rise 0.5s var(--ease-out-expo) backwards;
+  animation-delay: calc(var(--reveal-delay, 0ms) + var(--i) * var(--reveal-step, 45ms));
+}
+.reveal-item {
+  animation-name: cesar-pop;
+  animation-duration: 0.4s;
+}
+.reveal-fade {
+  animation: cesar-fade 0.35s ease-out backwards;
+}
+/* Squelette : apparition discrète, le contenu réel prend le relais avec sa propre cascade. */
+.page-enter > [aria-busy='true'] {
+  animation: cesar-fade 0.2s ease-out backwards;
+}
+/* Rang de cascade (plafonné pour que les longues listes ne traînent pas). */
+.page-enter > :nth-child(n + 2),
+.reveal-list > :nth-child(n + 2) {
+  --i: 1;
+}
+.page-enter > :nth-child(n + 3),
+.reveal-list > :nth-child(n + 3) {
+  --i: 2;
+}
+.page-enter > :nth-child(n + 4),
+.reveal-list > :nth-child(n + 4) {
+  --i: 3;
+}
+.page-enter > :nth-child(n + 5),
+.reveal-list > :nth-child(n + 5) {
+  --i: 4;
+}
+.page-enter > :nth-child(n + 6),
+.reveal-list > :nth-child(n + 6) {
+  --i: 5;
+}
+.page-enter > :nth-child(n + 7),
+.reveal-list > :nth-child(n + 7) {
+  --i: 6;
+}
+.reveal-list > :nth-child(n + 8) {
+  --i: 7;
+}
+.reveal-list > :nth-child(n + 9) {
+  --i: 8;
+}
+.reveal-list > :nth-child(n + 10) {
+  --i: 9;
+}
+.reveal-list > :nth-child(n + 11) {
+  --i: 10;
+}
+/* Barre de progression : se remplit depuis la gauche. */
+.progress-fill {
+  animation: cesar-fill 0.9s var(--ease-out-expo) 0.25s backwards;
+}
+/* Entrées de menu latéral. */
+.nav-enter > * {
+  --i: 0;
+  animation: cesar-slide-in 0.4s var(--ease-out-expo) backwards;
+  animation-delay: calc(60ms + var(--i) * 35ms);
+}
+.nav-enter > :nth-child(n + 2) {
+  --i: 1;
+}
+.nav-enter > :nth-child(n + 3) {
+  --i: 2;
+}
+.nav-enter > :nth-child(n + 4) {
+  --i: 3;
+}
+.nav-enter > :nth-child(n + 5) {
+  --i: 4;
+}
+.nav-enter > :nth-child(n + 6) {
+  --i: 5;
+}
+.nav-enter > :nth-child(n + 7) {
+  --i: 6;
+}
+.nav-enter > :nth-child(n + 8) {
+  --i: 7;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-enter > *,
+  .reveal-list > *,
+  .reveal-item,
+  .reveal-fade,
+  .progress-fill,
+  .nav-enter > * {
+    animation: none !important;
+  }
+}
+
 /* César+ : l'interface d'origine reste dans le DOM mais n'est plus affichée. */
 [data-cesar-hidden],
 .turbo-progress-bar {

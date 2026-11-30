@@ -136,7 +136,7 @@ export function AbsencesPage() {
                 </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody>
+            <TableBody className="reveal-list">
               {rows.map((row) => {
                 const day = parseSlashDate(row.date);
                 return (
@@ -190,7 +190,7 @@ export function AbsencesPage() {
               <Info className="size-4" aria-hidden /> Aucune absence anticipée.
             </p>
           ) : (
-            <ul className="flex flex-col gap-2 text-sm">
+            <ul className="reveal-list flex flex-col gap-2 text-sm">
               {anticipated.map((item) => (
                 <li key={item} className="rounded-md border p-3">
                   {item}

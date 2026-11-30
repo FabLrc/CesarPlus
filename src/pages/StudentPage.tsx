@@ -74,7 +74,7 @@ export function StudentPage() {
     <>
       <PageHeader title="Fiche étudiant" description={data.student ? capitalizeWords(data.student.name) : undefined} />
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="reveal-list grid grid-cols-1 gap-4 lg:grid-cols-3">
         <PersonCard title="Étudiant" description="Votre inscription" person={self} contact={false} />
         <PersonCard title="Tuteur école" description="Référent pédagogique" person={data.schoolTutor} />
         <PersonCard

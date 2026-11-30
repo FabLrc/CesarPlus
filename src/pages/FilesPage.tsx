@@ -38,7 +38,7 @@ export function FilesPage() {
         </nav>
       )}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="reveal-list grid grid-cols-1 gap-4 md:grid-cols-2">
         {sections.map((section) => (
           <Card key={section.title}>
             <CardHeader>

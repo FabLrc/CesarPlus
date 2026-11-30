@@ -67,7 +67,7 @@ export function LoginPage({ data }: { data: LoginData }) {
       <div className="absolute inset-0 -z-10 bg-background/20" aria-hidden />
       <ThemeToggle className="absolute top-4 right-4" />
 
-      <div className="flex w-full max-w-sm flex-col gap-6">
+      <div className="page-enter flex w-full max-w-sm flex-col gap-6">
         <a href="/" aria-label="César — accueil" className="mx-auto text-[#031d1e] dark:text-white">
           <Logo className="h-16 w-auto" />
         </a>

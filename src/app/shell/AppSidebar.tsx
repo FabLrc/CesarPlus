@@ -1,4 +1,4 @@
-import { CalendarRange, ChevronsUpDown, Check, Sparkles } from 'lucide-react';
+import { CalendarRange, ChevronsUpDown, Check, Sparkles, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -26,6 +26,7 @@ import { ShaderBackground } from '@/components/shader-background';
 import { useLocation } from '../router';
 import { activeNavHref, NAV_GROUPS, NAV_ITEMS } from '../routes';
 import { switchSession, useShell } from '../shell-context';
+import { setDisabled } from '../runtime';
 import { NavUser } from './NavUser';
 
 export function AppSidebar() {
@@ -55,7 +56,7 @@ export function AppSidebar() {
         {NAV_GROUPS.map((group) => (
           <SidebarGroup key={group.label}>
             <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
-            <SidebarMenu>
+            <SidebarMenu className="nav-enter">
               {group.items.map((item) => (
                 <SidebarMenuItem key={item.href}>
                   <SidebarMenuButton asChild isActive={item.href === active} tooltip={item.title}>
@@ -72,7 +73,7 @@ export function AppSidebar() {
         {extra.length > 0 && (
           <SidebarGroup>
             <SidebarGroupLabel>Autres</SidebarGroupLabel>
-            <SidebarMenu>
+            <SidebarMenu className="nav-enter">
               {extra.map((link) => (
                 <SidebarMenuItem key={link.href}>
                   <SidebarMenuButton asChild isActive={pathname === link.href} tooltip={link.label}>
@@ -88,6 +89,22 @@ export function AppSidebar() {
         )}
       </SidebarContent>
       <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              tooltip="Revenir à l’ancienne interface"
+              onClick={() => setDisabled(true)}
+              className="h-auto py-1.5 leading-tight text-muted-foreground"
+            >
+              <Undo2 />
+              <span>
+                Revenir à
+                <br />
+                l’ancienne interface
+              </span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
         <NavUser />
       </SidebarFooter>
       <SidebarRail />

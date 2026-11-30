@@ -22,7 +22,7 @@ export function SignatureAlert() {
   return (
     <div
       role="alert"
-      className="flex flex-col gap-3 rounded-xl border border-amber-500/50 bg-amber-500/10 p-4 shadow-sm sm:flex-row sm:items-center sm:gap-4"
+      className="reveal-item flex flex-col gap-3 rounded-xl border border-amber-500/50 bg-amber-500/10 p-4 shadow-sm sm:flex-row sm:items-center sm:gap-4"
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <span className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-500 text-white">

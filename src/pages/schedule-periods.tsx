@@ -157,7 +157,7 @@ export function YearGrid({
 
   return (
     <div className="flex flex-col gap-4 p-4">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="reveal-list grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 12 }, (_, offset) => {
           const first = new Date(start.getFullYear(), start.getMonth() + offset, 1);
           const yearNumber = first.getFullYear();

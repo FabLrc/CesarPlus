@@ -125,7 +125,7 @@ export function CoursesPage() {
               <TableHead className="pr-4 text-right">Statut AMA</TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
+          <TableBody className="reveal-list">
             {rows.length === 0 && (
               <TableRow>
                 <TableCell colSpan={5}>

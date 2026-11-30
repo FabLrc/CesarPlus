@@ -1,4 +1,6 @@
 import { Search } from 'lucide-react';
+import { GithubIcon } from '@/components/github-icon';
+import { REPO_URL } from '@/lib/repo';
 import { ThemeToggle } from '@/components/theme-toggle';
 import {
   Breadcrumb,
@@ -63,6 +65,11 @@ export function SiteHeader({ title }: { title: string }) {
         </Button>
         <Button variant="ghost" size="icon" className="size-8 sm:hidden" onClick={openCommandMenu} aria-label="Rechercher">
           <Search />
+        </Button>
+        <Button variant="ghost" size="icon" className="size-8" asChild>
+          <a href={REPO_URL} target="_blank" rel="noopener noreferrer" aria-label="César+ sur GitHub" title="César+ sur GitHub">
+            <GithubIcon />
+          </a>
         </Button>
         <ThemeToggle />
       </div>

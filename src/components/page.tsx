@@ -1,9 +1,10 @@
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import { AlertCircle, Bug, RefreshCw } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePageTitle } from '@/app/page-title';
+import { reportIssueUrl } from '@/lib/repo';
 
 export function PageHeader({
   title,
@@ -36,6 +37,17 @@ export function PageHeader({
   );
 }
 
+/** Ouvre un ticket GitHub pré-rempli avec le contexte de l'erreur (l'utilisateur relit avant d'envoyer). */
+export function ReportIssueButton({ error }: { error: unknown }) {
+  return (
+    <Button variant="ghost" size="sm" asChild>
+      <a href={reportIssueUrl(error)} target="_blank" rel="noopener noreferrer">
+        <Bug /> Signaler le problème
+      </a>
+    </Button>
+  );
+}
+
 export function PageError({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   return (
     <Alert variant="destructive">
@@ -43,11 +55,14 @@ export function PageError({ error, onRetry }: { error: unknown; onRetry?: () => 
       <AlertTitle>Impossible de charger cette page</AlertTitle>
       <AlertDescription>
         <p>{error instanceof Error ? error.message : String(error)}</p>
-        {onRetry && (
-          <Button variant="outline" size="sm" className="mt-2" onClick={onRetry}>
-            <RefreshCw /> Réessayer
-          </Button>
-        )}
+        <div className="mt-2 flex flex-wrap gap-2">
+          {onRetry && (
+            <Button variant="outline" size="sm" onClick={onRetry}>
+              <RefreshCw /> Réessayer
+            </Button>
+          )}
+          <ReportIssueButton error={error} />
+        </div>
       </AlertDescription>
     </Alert>
   );
@@ -55,7 +70,7 @@ export function PageError({ error, onRetry }: { error: unknown; onRetry?: () => 
 
 /** Classes communes aux grilles de cartes de synthèse (accueil, absences). */
 export const KPI_GRID =
-  'grid gap-4 *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs dark:*:data-[slot=card]:bg-card max-sm:gap-3 max-sm:*:data-[slot=card]:gap-3 max-sm:*:data-[slot=card]:py-4 max-sm:[&_[data-slot=card-header]]:px-4 max-sm:[&_[data-slot=card-footer]]:px-4';
+  'reveal-list grid gap-4 *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs dark:*:data-[slot=card]:bg-card max-sm:gap-3 max-sm:*:data-[slot=card]:gap-3 max-sm:*:data-[slot=card]:py-4 max-sm:[&_[data-slot=card-header]]:px-4 max-sm:[&_[data-slot=card-footer]]:px-4';
 
 type SkeletonVariant = 'dashboard' | 'table' | 'calendar' | 'cards';
 

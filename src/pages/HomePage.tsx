@@ -181,7 +181,7 @@ export function HomePage() {
       </div>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
-        <div className="flex flex-col gap-4 lg:col-span-2">
+        <div className="reveal-list flex flex-col gap-4 lg:col-span-2">
           <Card>
             <CardHeader>
               <CardTitle>Aujourd’hui</CardTitle>
@@ -196,7 +196,7 @@ export function HomePage() {
             </CardHeader>
             <CardContent className="px-3">
               {data.today.length > 0 ? (
-                <div className="flex flex-col gap-1">
+                <div className="reveal-list flex flex-col gap-1">
                   {data.today.map((lesson) => (
                     <LessonRow key={lesson.id} lesson={lesson} now={now} onSelect={() => setSelected(lesson)} />
                   ))}
@@ -239,7 +239,7 @@ export function HomePage() {
           )}
         </div>
 
-        <div className="flex flex-col gap-4">
+        <div className="reveal-list flex flex-col gap-4">
           {data.tutor && (
             <Card>
               <CardHeader>
@@ -267,7 +267,7 @@ export function HomePage() {
               {(homework ?? []).length === 0 && data.homework.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Aucun devoir à rendre.</p>
               ) : (
-                <ul className="flex flex-col gap-3">
+                <ul className="reveal-list flex flex-col gap-3">
                   {(homework ?? []).length > 0
                     ? homework!.map((item) => (
                         <li key={item.id} className="flex gap-3">

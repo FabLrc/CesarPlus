@@ -1,4 +1,4 @@
-import { ChevronsUpDown, LogOut, Monitor, Moon, Settings, Sun, Undo2, UserRound } from 'lucide-react';
+import { ChevronsUpDown, LogOut, Monitor, Moon, Settings, Sun, UserRound } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   DropdownMenu,
@@ -16,7 +16,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@/components/ui/sidebar';
 import { capitalizeWords, initials } from '@/lib/format';
-import { setDisabled } from '../runtime';
 import { useShell } from '../shell-context';
 import { type Theme, useTheme } from '../theme';
 
@@ -95,9 +94,6 @@ export function NavUser() {
               </DropdownMenuSub>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => setDisabled(true)}>
-              <Undo2 /> Revenir à l’ancienne interface
-            </DropdownMenuItem>
             <DropdownMenuItem asChild variant="destructive">
               <a href="/logout">
                 <LogOut /> Se déconnecter

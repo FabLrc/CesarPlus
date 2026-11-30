@@ -13,7 +13,7 @@ import {
   startOfWeek,
 } from 'date-fns';
 import { Calendar, CalendarArrowDown, CalendarRange, CalendarX2, ChevronLeft, ChevronRight, Columns3, LayoutList, Video } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { type CSSProperties, useEffect, useState } from 'react';
 import { useSchedule } from '@/app/data';
 import { exportCalendar } from '@/app/shell/CommandMenu';
 import { LessonRow, LessonSheet, SubjectTitle } from '@/components/lesson';
@@ -211,28 +211,30 @@ export function SchedulePage() {
               </ToggleGroupItem>
             </ToggleGroup>
           </div>
-          {lessons.length === 0 ? (
-            <Empty className="py-16">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <CalendarX2 />
-                </EmptyMedia>
-                <EmptyTitle>{text.empty}</EmptyTitle>
-                <EmptyDescription>Période en entreprise ou sans séance planifiée.</EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          ) : activeView === 'week' ? (
-            <WeekGrid weekStart={rangeStart} lessons={lessons} now={now} onSelect={setSelected} />
-          ) : activeView === 'list' ? (
-            <AgendaList lessons={lessons} now={now} onSelect={setSelected} />
-          ) : activeView === 'month' ? (
-            <MonthGrid month={rangeStart} lessons={lessons} now={now} onSelect={setSelected} onSelectDay={openDay} />
-          ) : (
-            <YearGrid yearStart={rangeStart} lessons={lessons} now={now} onSelectDay={openDay} onSelectMonth={openMonth} />
-          )}
+          <div key={`${activeView}-${rangeStart}`} className="reveal-fade">
+            {lessons.length === 0 ? (
+              <Empty className="py-16">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <CalendarX2 />
+                  </EmptyMedia>
+                  <EmptyTitle>{text.empty}</EmptyTitle>
+                  <EmptyDescription>Période en entreprise ou sans séance planifiée.</EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            ) : activeView === 'week' ? (
+              <WeekGrid weekStart={rangeStart} lessons={lessons} now={now} onSelect={setSelected} />
+            ) : activeView === 'list' ? (
+              <AgendaList lessons={lessons} now={now} onSelect={setSelected} />
+            ) : activeView === 'month' ? (
+              <MonthGrid month={rangeStart} lessons={lessons} now={now} onSelect={setSelected} onSelectDay={openDay} />
+            ) : (
+              <YearGrid yearStart={rangeStart} lessons={lessons} now={now} onSelectDay={openDay} onSelectMonth={openMonth} />
+            )}
+          </div>
         </Card>
 
-        <div className="flex flex-col gap-4">
+        <div className="reveal-list flex flex-col gap-4">
           <Card>
             <CardHeader>
               <CardTitle>Devoirs à rendre</CardTitle>
@@ -242,7 +244,7 @@ export function SchedulePage() {
               {homework.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Aucun devoir à rendre.</p>
               ) : (
-                <ul className="flex flex-col gap-3 text-sm">
+                <ul className="reveal-list flex flex-col gap-3 text-sm">
                   {homework.map((item) => (
                     <li key={item.id} className="space-y-0.5">
                       <SubjectTitle name={item.title} className="font-medium" />
@@ -265,7 +267,7 @@ export function SchedulePage() {
               {bySubject.size === 0 ? (
                 <p className="text-sm text-muted-foreground">Aucune séance.</p>
               ) : (
-                <ul className="flex flex-col gap-2.5 text-sm">
+                <ul className="reveal-list flex flex-col gap-2.5 text-sm">
                   {[...bySubject.entries()].sort((a, b) => b[1].hours - a[1].hours).map(([id, entry]) => (
                     <li key={id} className="flex items-center gap-3">
                       <span className={cn('size-2.5 shrink-0 rounded-full', subjectColor(id).dot)} aria-hidden />
@@ -338,7 +340,7 @@ function WeekGrid({
               </div>
             ))}
           </div>
-          {days.map((day) => {
+          {days.map((day, dayIndex) => {
             const dayLessons = lessons.filter((l) => isSameDay(l.start, day));
             const today = isSameDay(day, now);
             return (
@@ -364,12 +366,13 @@ function WeekGrid({
                       onClick={() => onSelect(lesson)}
                       aria-label={`${formatDay(lesson.start)}, ${formatRange(lesson.start, lesson.end)} : ${label}${lesson.cancelled ? ' (annulé)' : ''}${isSignatureOpen(lesson, now) ? ' (à émarger)' : ''}`}
                       className={cn(
+                        'reveal-item',
                         'absolute inset-x-1 flex flex-col gap-0.5 overflow-hidden rounded-md border-l-[3px] px-2 py-1.5 text-left text-xs transition-colors focus-visible:-outline-offset-2',
                         color.event,
                         lesson.end < now && 'saturate-50',
                         lesson.cancelled && 'line-through opacity-70',
                       )}
-                      style={{ top: top + 1, height: height - 2 }}
+                      style={{ top: top + 1, height: height - 2, '--i': dayIndex } as CSSProperties}
                     >
                       <span className={cn('font-mono text-[10px] font-medium', color.text)}>{code}</span>
                       <span className="line-clamp-3 leading-snug font-medium text-foreground">{label}</span>
@@ -404,7 +407,7 @@ function WeekGrid({
 function AgendaList({ lessons, now, onSelect }: { lessons: Lesson[]; now: number; onSelect: (lesson: Lesson) => void }) {
   const days = [...new Set(lessons.map((l) => startOfDay(l.start).getTime()))];
   return (
-    <div className="divide-y">
+    <div className="reveal-list divide-y">
       {days.map((day) => (
         <section key={day} className="p-3">
           <h2 className={cn('px-3 pb-1 text-sm font-semibold first-letter:uppercase', isSameDay(day, now) && 'text-brand')}>

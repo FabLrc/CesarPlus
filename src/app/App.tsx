@@ -4,6 +4,7 @@ import { AlertCircle } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { SignatureAlert } from '@/components/signature-alert';
 import { SignatureDialog } from '@/components/signature-dialog';
+import { ReportIssueButton } from '@/components/page';
 import { Button } from '@/components/ui/button';
 import { SidebarInset, SidebarProvider, SIDEBAR_STORAGE_KEY } from '@/components/ui/sidebar';
 import { Toaster } from '@/components/ui/sonner';
@@ -79,11 +80,17 @@ function RouteView() {
     document.getElementById('main')?.focus({ preventScroll: true });
   }, [location.pathname]);
 
-  if (!Page) return <ClassicPage href={location.href} />;
   return (
-    <PageErrorBoundary key={location.href} href={location.href}>
-      <Page />
-    </PageErrorBoundary>
+    // Les blocs de la page apparaissent en cascade (voir `.page-enter` dans styles.css).
+    <div className="page-enter flex flex-1 flex-col gap-6">
+      {Page ? (
+        <PageErrorBoundary key={location.href} href={location.href}>
+          <Page />
+        </PageErrorBoundary>
+      ) : (
+        <ClassicPage href={location.href} />
+      )}
+    </div>
   );
 }
 
@@ -115,6 +122,7 @@ class PageErrorBoundary extends Component<{ href: string; children: ReactNode },
             <Button size="sm" variant="ghost" onClick={() => setDisabled(true)}>
               Désactiver César+
             </Button>
+            <ReportIssueButton error={error} />
           </div>
         </AlertDescription>
       </Alert>
