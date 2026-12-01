@@ -20,7 +20,10 @@ export function parseLogin(doc: Document): LoginData {
   const username = form?.querySelector<HTMLInputElement>('input[type="text"], input[type="email"]');
   const microsoft = form?.querySelector('a[href*="microsoftonline"]');
 
+  // Les popups SweetAlert (`role="alert"` en mode toast) sont relayées par `useSiteAlerts` :
+  // leur texte brut mêlerait le message aux libellés des boutons (« × … OKNoCancel »).
   const errors = [...doc.querySelectorAll('.alert, [role="alert"], .invalid-feedback, .text-danger')]
+    .filter((el) => !el.closest('.swal2-container'))
     .filter((el) => !form?.contains(el) || el.closest('.alert, [role="alert"]'))
     .map(text)
     .filter(Boolean);
