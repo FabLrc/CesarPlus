@@ -103,10 +103,17 @@ interface SigningWindow {
 
 function toLesson(raw: RawLesson, studentRegistration: string | undefined, signing: SigningWindow | undefined): Lesson {
   const subject = raw.schoolSubject;
-  const line = raw.attendanceSheet?.attendanceSheetLines?.find(
+  // Un émargement relancé par le formateur ajoute une nouvelle ligne : l'étudiant peut en avoir plusieurs.
+  const lines = (raw.attendanceSheet?.attendanceSheetLines ?? []).filter(
     (l) => l.planningGroupSubscription?.studentRegistration?.uuid === studentRegistration,
   );
-  const signed = Boolean(line?.signature?.signed || line?.attendanceWithoutSignature);
+  const signed = lines.some((l) => l.signature?.signed || l.attendanceWithoutSignature);
+  // Même règle que le calendrier de César, ligne par ligne : signature possible jusqu'à `createdAt` + délai maximal.
+  const deadlines = signing
+    ? lines
+        .filter((l) => l.signingOff === true && !l.signature?.signed && !l.attendanceWithoutSignature && l.createdAt !== undefined)
+        .map((l) => l.createdAt! + signing.maxMinutes * 60_000 + signing.clockOffset)
+    : [];
   const cancelReason = clean(raw.cancelDesc) || undefined;
   const status = clean(raw.lessonStatus) || undefined;
   return {
@@ -127,12 +134,8 @@ function toLesson(raw: RawLesson, studentRegistration: string | undefined, signi
     description: raw.description ? stripTags(raw.description) || undefined : undefined,
     remote: raw.remote,
     teamsUrl: raw.teamsOnlineMeetingUrl || undefined,
-    signature: line ? (signed ? 'signed' : 'unsigned') : 'none',
-    // Même règle que le calendrier de César : signature possible jusqu'à `createdAt` + délai maximal.
-    signatureDeadline:
-      line?.signingOff === true && !signed && line.createdAt !== undefined && signing
-        ? line.createdAt + signing.maxMinutes * 60_000 + signing.clockOffset
-        : undefined,
+    signature: lines.length === 0 ? 'none' : signed ? 'signed' : 'unsigned',
+    signatureDeadline: deadlines.length > 0 ? Math.max(...deadlines) : undefined,
   };
 }
 
