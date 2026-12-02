@@ -223,7 +223,11 @@ function AmaForm({ data }: { data: AmaData }) {
       setError('Répondez à chaque question avant d’envoyer votre appréciation.');
       const first = unanswered[0];
       if (first?.kind === 'rating') {
-        window.setTimeout(() => document.getElementById(first.id)?.focus(), 0);
+        requestAnimationFrame(() => {
+          const element = document.getElementById(first.id);
+          element?.scrollIntoView({ block: 'center' });
+          element?.focus();
+        });
       }
       return;
     }
@@ -339,10 +343,11 @@ export function AmaPage() {
   const separator = ama.data.title.indexOf(':');
   const title = separator > 0 ? ama.data.title.slice(0, separator).trim() : 'Appréciation du cours';
   const course = separator > 0 ? ama.data.title.slice(separator + 1).trim() : undefined;
+  const courseName = course?.replace(/\s*\[[^\]]+\]\s*\([^)]*\)\s*$/, '').trim();
 
   return (
     <>
-      <PageHeader title={title} description={course ? formatSubject(course) : undefined} />
+      <PageHeader title={title} description={courseName ? formatSubject(courseName) : undefined} />
       <AmaForm data={ama.data} />
     </>
   );
