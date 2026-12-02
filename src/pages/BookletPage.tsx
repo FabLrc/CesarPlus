@@ -204,6 +204,7 @@ function BookletFormView({ form }: { form: BookletForm }) {
   const [error, setError] = useState<string>();
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     if (form.method !== 'post') return;
+    event.preventDefault();
     setPending(true);
     setError(undefined);
     try {

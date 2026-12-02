@@ -2,7 +2,7 @@ import { LoaderCircle, PanelTop, RotateCw, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { usePageTitle } from '@/app/page-title';
 import { navigate } from '@/app/router';
-import { NATIVE_PAGES } from '@/app/routes';
+import { nativePage } from '@/app/routes';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { clean } from '@/lib/parse/dom';
@@ -53,7 +53,7 @@ export function ClassicPage({ href }: { href: string }) {
     setLoading(false);
     if (current !== location.pathname + location.search) {
       // Un formulaire qui redirige vers une page réécrite (ex. après un dépôt) repasse en vue César+.
-      if (NATIVE_PAGES[pathname]) navigate(current);
+      if (nativePage(pathname)) navigate(current);
       else navigate(current, { classic: true, replace: true });
     }
   };
@@ -79,7 +79,7 @@ export function ClassicPage({ href }: { href: string }) {
           </Badge>
         </div>
         <div className="flex items-center gap-2">
-          {NATIVE_PAGES[pathname] && (
+          {nativePage(pathname) && (
             <Button size="sm" onClick={() => navigate(href)}>
               <Sparkles /> Vue César+
             </Button>

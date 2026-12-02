@@ -32,8 +32,10 @@ Extension Chrome/Firefox (Manifest V3) qui remplace l’interface de César par 
 - ✍️ **Émargement** : dès que le formateur ouvre la feuille de présence, un bandeau sur toutes les pages affiche le temps restant ; la signature se fait dans une modale.
 - 🏠 **Accueil** : prochain cours, heures de la semaine, absences, devoirs à rendre, tuteur, jalons du livret, actualités.
 - 📅 **Emploi du temps** : vues semaine et liste, détail d’une séance, export `.ics`.
-- 📚 **Mes cours** : progression horaire et AMA.
-- 🗂️ **Absences, notes, fiche étudiant, fichiers** : pages réécrites ; les autres pages restent accessibles dans l’interface d’origine.
+- 📚 **Mes cours** : progression horaire, AMA, supports de cours (dossiers, tri, téléchargement groupé), devoirs et dépôt/suppression de rendus.
+- 🗂️ **Absences, notes, fiche étudiant, fichiers** : pages réécrites, dont le dépôt de justificatif, le dépôt/remplacement/suppression de fichiers personnels et la génération d’attestations.
+- 👤 **Profil et support** : identité et photo (recadrage zoom/rotation), préférences, outils informatiques, mot de passe, demandes de changement, demandes de support avec pièces jointes, actualités.
+- 📘 **Livret d’apprentissage** : mission, rencontre avec le tuteur, évaluations intermédiaire, finale et mémoire ; appréciation de cours (AMA).
 - ⌨️ **Palette de commandes** (`⌘K` / `Ctrl K`) et raccourcis clavier.
 - 🌗 **Thème** Clair / Sombre / Système, accessibilité soignée.
 - ↩️ **Repli** vers l’ancienne interface à tout moment.
@@ -86,8 +88,8 @@ Le `.xpi` Firefox est signé par Mozilla en distribution « non listée » (pas 
   - `app` (`document_end`) coupe les feuilles de style du site, masque l’ancienne interface (laissée dans le DOM) et monte l’application React.
 - **Données** : César n’a pas d’API JSON. Chaque page est lue dans son HTML (`src/lib/parse/*`). L’emploi du temps de l’année entière est déjà présent en JSON dans `data-tui-calendar-*-value`. La page ouverte au chargement sert directement ; les autres sont récupérées par `fetch` avec la session du navigateur, puis mises en cache (TanStack Query).
 - **Navigation** sans rechargement : liens interceptés à la racine (`src/app/router.ts`).
-- **Pages réécrites** : Accueil, Emploi du temps (semaine/liste, détail d’une séance, export `.ics`), Mes cours (progression horaire, AMA), Mes notes (état vide), Mes absences, Fiche étudiant, Mes fichiers.
-- **Toutes les autres pages** (support, profil, détail d’un cours, dépôt de justificatif, AMA…) s’affichent dans une iframe de même origine où seul le contenu d’origine est conservé : formulaires et dépôts de fichiers fonctionnent tels quels.
+- **Pages réécrites** : Accueil, Emploi du temps (semaine/liste, détail d’une séance, export `.ics`, émargement), Mes cours (progression horaire, AMA), détail d’un cours (documents, devoirs, dépôt et suppression de rendus), Mes notes, Mes absences (dépôt de justificatif), Fiche étudiant, Mes fichiers (dépôt, remplacement, suppression, attestations), Profil (identité et photo recadrée, préférences, outils informatiques, mot de passe, demandes de changement), Support (liste, nouvelle demande avec fichiers), actualités, livret (mission, rencontre tuteur, évaluation).
+- **Pages non reconnues** : toute URL que César+ ne sait pas rendre s’affiche dans une iframe de même origine où seul le contenu d’origine est conservé.
 - **Repli** : menu utilisateur → *Revenir à l’ancienne interface* (bouton « Revenir à César+ » en bas à gauche pour réactiver). Si une page ne peut pas être lue, César+ propose de l’ouvrir dans l’interface d’origine.
 
 Raccourcis : `⌘K` / `Ctrl K` (palette), `⌘B` (barre latérale), `g` puis `a` / `e` / `c` / `n` / `b` / `f` / `d`, `←` / `→` (période précédente / suivante dans l'emploi du temps).
@@ -112,4 +114,4 @@ Ajouter un composant shadcn : `bunx --bun shadcn@latest add <composant>` (vérif
 
 - Les sélecteurs dépendent du HTML de César : une refonte du site peut casser une page (repli automatique proposé).
 - L'emploi du temps annuel suit l'année scolaire (septembre → août) ; les couleurs de matières sont attribuées dans l'ordre de leur première séance (10 teintes, réutilisées au-delà).
-- Les pages affichées en iframe gardent le style d’origine (clair), y compris en thème sombre.
+- Les pages affichées en iframe (URL non reconnues, fiches coach/tuteur, repli après une erreur de lecture) gardent le style d’origine (clair), y compris en thème sombre.

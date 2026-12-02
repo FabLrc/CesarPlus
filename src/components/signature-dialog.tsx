@@ -1,11 +1,29 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { LoaderCircle, PenLine } from 'lucide-react';
-import { type ComponentProps, type SyntheticEvent, useState, useSyncExternalStore } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { AlertCircle, Eraser, LoaderCircle, PenLine, RotateCw } from 'lucide-react';
+import {
+  type ComponentProps,
+  type FormEvent,
+  type PointerEvent as ReactPointerEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { toast } from 'sonner';
-import { scheduleQuery } from '@/app/data';
+import { loadPage, scheduleQuery, SessionExpiredError, siteFetch } from '@/app/data';
+import { navigate } from '@/app/router';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { Lesson } from '@/lib/parse/schedule';
+import {
+  liveComponentBody,
+  parseSignature,
+  type SignaturePage,
+  SignatureUnavailableError,
+} from '@/lib/parse/signature';
+import { ParseError } from '@/lib/parse/dom';
 
 /**
  * Séance en cours de signature. La modale vit à la racine de l'application : elle reste ouverte quand
@@ -29,47 +47,291 @@ function useSigning(): Lesson | undefined {
   );
 }
 
-/** Page César de signature manuscrite ; dans une iframe, le garde n'en garde que le contenu. */
 function signatureHref(lesson: Lesson): string {
   return `/mes-cours/${lesson.id}/emargement`;
+}
+
+type LoadedSignature = SignaturePage & { href: string };
+
+async function loadSignature(lesson: Lesson): Promise<LoadedSignature> {
+  const href = signatureHref(lesson);
+  try {
+    const doc = await loadPage(href);
+    return { ...parseSignature(doc, href), href };
+  } catch (error) {
+    // Une fenêtre d'émargement close répond 403 : ce n'est pas une panne de César+.
+    if (error instanceof Error && /répondu 403/.test(error.message)) throw new SignatureUnavailableError();
+    throw error;
+  }
 }
 
 export function SignatureButton({ lesson, ...props }: { lesson: Lesson } & ComponentProps<typeof Button>) {
   return (
     <Button {...props} onClick={() => setSigning(lesson)}>
-      <PenLine /> Émarger maintenant
+      <PenLine /> Émarguer maintenant
     </Button>
   );
 }
 
-/** Signature dans une modale, sur la page César d'origine (canevas et enregistrement intacts). */
+function SignaturePad({
+  page,
+  onChange,
+}: {
+  page: LoadedSignature;
+  onChange: (value: string) => void;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const drawing = useRef(false);
+  const inked = useRef(false);
+  const width = page.canvas.width ?? 300;
+  const height = page.canvas.height ?? 150;
+
+  useEffect(() => {
+    const canvas = ref.current;
+    const context = canvas?.getContext('2d');
+    if (!canvas || !context) return;
+    context.lineWidth = 2;
+    context.lineCap = 'round';
+    context.lineJoin = 'round';
+    context.strokeStyle = '#111827';
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    inked.current = false;
+  }, []);
+
+  const point = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    const canvas = ref.current;
+    if (!canvas) return undefined;
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((event.clientX - rect.left) * canvas.width) / rect.width,
+      y: ((event.clientY - rect.top) * canvas.height) / rect.height,
+    };
+  };
+
+  const start = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (event.button !== 0 && event.pointerType === 'mouse') return;
+    const canvas = ref.current;
+    const context = canvas?.getContext('2d');
+    const position = point(event);
+    if (!canvas || !context || !position) return;
+    event.preventDefault();
+    canvas.setPointerCapture(event.pointerId);
+    drawing.current = true;
+    inked.current = true;
+    context.beginPath();
+    context.moveTo(position.x, position.y);
+    context.lineTo(position.x + 0.01, position.y);
+    context.stroke();
+  };
+
+  const move = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (!drawing.current) return;
+    const context = ref.current?.getContext('2d');
+    const position = point(event);
+    if (!context || !position) return;
+    event.preventDefault();
+    context.lineTo(position.x, position.y);
+    context.stroke();
+  };
+
+  const finish = () => {
+    if (!drawing.current) return;
+    drawing.current = false;
+    const canvas = ref.current;
+    onChange(inked.current && canvas ? canvas.toDataURL('image/png') : '');
+  };
+
+  const clear = () => {
+    const canvas = ref.current;
+    const context = canvas?.getContext('2d');
+    if (!canvas || !context) return;
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    inked.current = false;
+    onChange('');
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      <canvas
+        ref={ref}
+        width={width}
+        height={height}
+        role="img"
+        aria-label="Zone de signature manuscrite"
+        aria-describedby={`signature-help-${page.href}`}
+        tabIndex={0}
+        onPointerDown={start}
+        onPointerMove={move}
+        onPointerUp={finish}
+        onPointerCancel={finish}
+        className="block w-full max-w-full touch-none rounded-md border bg-white shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 dark:bg-white"
+      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p id={`signature-help-${page.href}`} className="text-xs text-muted-foreground">
+          Dessinez avec la souris, le doigt ou le stylet. Le tracé est enregistré en image PNG.
+        </p>
+        <Button type="button" size="sm" variant="outline" onClick={clear}>
+          <Eraser /> Effacer
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function responseErrors(doc: Document): string[] {
+  return [
+    ...new Set(
+      [...doc.querySelectorAll('.invalid-feedback, .alert-danger, .form-error-message')]
+        .map((element) => element.textContent?.replace(/\s+/g, ' ').trim() ?? '')
+        .filter(Boolean),
+    ),
+  ];
+}
+
+function navigateTo(url: string, href: string) {
+  const target = new URL(url, location.href);
+  if (target.pathname.startsWith('/connexion')) {
+    location.assign(`/connexion?referer=${encodeURIComponent(location.pathname)}`);
+    return;
+  }
+  if (target.origin !== location.origin) {
+    location.assign(target.href);
+    return;
+  }
+  if (target.pathname + target.search === href) return;
+  navigate(target.pathname + target.search, { replace: true });
+}
+
+function SignatureSheet({ page, onSuccess }: { page: LoadedSignature; onSuccess: () => void }) {
+  const [signature, setSignature] = useState('');
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string>();
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!signature) return;
+    setPending(true);
+    setError(undefined);
+
+    const target = page.target;
+    let action: string;
+    let body: FormData;
+    let headers: Record<string, string>;
+    if (target.kind === 'live') {
+      action = `${target.url}/${encodeURIComponent(target.action)}`;
+      body = liveComponentBody(target, signature);
+      headers = {
+        Accept: 'application/vnd.live-component+html',
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-Live-Url': location.pathname + location.search,
+      };
+    } else {
+      action = target.action;
+      body = new FormData();
+      for (const field of target.hidden) body.append(field.name, field.value);
+      body.append(target.fieldName, signature);
+      headers = { Accept: 'text/html' };
+    }
+
+    try {
+      const response = await siteFetch(action, {
+        method: 'POST',
+        credentials: 'same-origin',
+        body,
+        headers,
+      });
+
+      const finalUrl = new URL(response.url);
+      if (finalUrl.pathname.startsWith('/connexion')) {
+        location.assign(`/connexion?referer=${encodeURIComponent(location.pathname)}`);
+        throw new SessionExpiredError();
+      }
+      if (response.status === 403 || response.status === 419) throw new SignatureUnavailableError();
+
+      const redirect = response.headers.get('X-Live-Redirect') ?? response.headers.get('Location');
+      const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+      if (!response.ok) {
+        const messages = responseErrors(doc);
+        throw new Error(messages.join('\n') || `César a répondu ${response.status} à l’enregistrement.`);
+      }
+      const messages = responseErrors(doc);
+      if (messages.length > 0) throw new Error(messages.join('\n'));
+
+      if (redirect) navigateTo(redirect, page.href);
+      else if (response.redirected) navigateTo(response.url, page.href);
+      onSuccess();
+    } catch (cause) {
+      if (cause instanceof SignatureUnavailableError) {
+        toast.error(cause.message);
+        onSuccess();
+      } else if (cause instanceof SessionExpiredError) {
+        setError(cause.message);
+      } else {
+        setError(cause instanceof Error ? cause.message : String(cause));
+      }
+    } finally {
+      setPending(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1 text-sm">
+        <p className="font-medium">{page.message}</p>
+        {page.details.map((detail) => (
+          <p key={detail} className="text-muted-foreground">
+            {detail}
+          </p>
+        ))}
+      </div>
+
+      <SignaturePad page={page} onChange={setSignature} />
+
+      {error && (
+        <Alert variant="destructive">
+          <AlertCircle />
+          <AlertTitle>La signature n’a pas pu être enregistrée</AlertTitle>
+          <AlertDescription className="whitespace-pre-line">{error}</AlertDescription>
+        </Alert>
+      )}
+
+      <div className="flex items-center justify-end gap-2">
+        <Button type="submit" disabled={!signature || pending}>
+          {pending ? <LoaderCircle className="motion-safe:animate-spin" /> : <PenLine />}
+          Enregistrer
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 export function SignatureDialog() {
   const lesson = useSigning();
   const queryClient = useQueryClient();
-  const [loading, setLoading] = useState(true);
 
-  const close = () => {
+  const close = useCallback(() => {
     setSigning(undefined);
-    setLoading(true);
     // Après la signature (ou une fenêtre expirée), le statut affiché doit être relu.
     void queryClient.invalidateQueries({ queryKey: ['page', '/'] });
     void queryClient.invalidateQueries({ queryKey: scheduleQuery.queryKey });
-  };
+    if (lesson) void queryClient.invalidateQueries({ queryKey: ['signature', lesson.id] });
+  }, [lesson, queryClient]);
 
-  const onLoad = (event: SyntheticEvent<HTMLIFrameElement>) => {
-    setLoading(false);
-    let pathname: string | undefined;
-    try {
-      pathname = event.currentTarget.contentWindow?.location.pathname;
-    } catch {
-      // Autre origine : traité comme une redirection.
-    }
-    // César redirige quand l'émargement n'est plus possible (fenêtre close, session expirée…).
-    if (lesson && pathname !== signatureHref(lesson)) {
+  const page = useQuery({
+    queryKey: ['signature', lesson?.id],
+    queryFn: () => loadSignature(lesson!),
+    enabled: Boolean(lesson),
+    retry: false,
+    staleTime: 0,
+    refetchOnMount: 'always',
+  });
+
+  useEffect(() => {
+    if (page.error instanceof SignatureUnavailableError) {
+      toast.error(page.error.message);
       close();
-      toast.error('L’émargement n’est plus disponible pour cette séance.');
     }
-  };
+  }, [page.error, close]);
 
   return (
     <Dialog open={Boolean(lesson)} onOpenChange={(open) => !open && close()}>
@@ -78,23 +340,31 @@ export function SignatureDialog() {
           <DialogTitle>Signez votre présence</DialogTitle>
           <DialogDescription>Dessinez votre signature dans le cadre, puis cliquez sur « Enregistrer ».</DialogDescription>
         </DialogHeader>
-        {lesson && (
-          // Le contenu d'origine est clair : en thème sombre on l'adoucit, comme l'interface d'origine.
-          <div aria-busy={loading} className="relative overflow-hidden rounded-lg border bg-white dark:brightness-90">
-            {loading && (
-              <div role="status" className="absolute inset-0 flex items-center justify-center bg-background/60">
-                <LoaderCircle className="size-6 text-muted-foreground motion-safe:animate-spin" aria-hidden />
-                <span className="sr-only">Chargement de l’émargement…</span>
-              </div>
-            )}
-            <iframe
-              src={signatureHref(lesson)}
-              title="Émargement César"
-              className="block h-[min(32rem,65svh)] w-full border-0"
-              onLoad={onLoad}
-            />
+
+        {page.isPending && (
+          <div role="status" className="flex min-h-48 items-center justify-center gap-2 rounded-lg border bg-muted/30">
+            <LoaderCircle className="size-5 text-muted-foreground motion-safe:animate-spin" aria-hidden />
+            <span className="text-sm text-muted-foreground">Chargement de l’émargement…</span>
           </div>
         )}
+
+        {page.isError && !(page.error instanceof SignatureUnavailableError) && (
+          <Alert variant="destructive">
+            <AlertCircle />
+            <AlertTitle>Impossible de charger l’émargement</AlertTitle>
+            <AlertDescription>
+              <p>{page.error instanceof Error ? page.error.message : String(page.error)}</p>
+              {page.error instanceof ParseError && (
+                <p className="mt-1">La structure de la page d’émargement a peut-être changé.</p>
+              )}
+              <Button className="mt-3" size="sm" variant="outline" onClick={() => page.refetch()}>
+                <RotateCw /> Réessayer
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {page.data && <SignatureSheet key={page.data.href} page={page.data} onSuccess={close} />}
       </DialogContent>
     </Dialog>
   );

@@ -1,8 +1,8 @@
 import { QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
 import { parseAbsences } from '@/lib/parse/absences';
+import { parseCourse, type CourseUpload } from '@/lib/parse/course';
 import { parseCourses } from '@/lib/parse/courses';
 import { ParseError } from '@/lib/parse/dom';
-import { parseFiles } from '@/lib/parse/files';
 import { parseGrades } from '@/lib/parse/grades';
 import { parseHome } from '@/lib/parse/home';
 import { type Lesson, parseCalendar } from '@/lib/parse/schedule';
@@ -111,6 +111,78 @@ export function useCourses(enabled = true) {
   });
 }
 
+export function useCourse(href: string) {
+  return useQuery({
+    queryKey: ['page', href],
+    queryFn: async () => parseCourse(await loadPage(href)),
+  });
+}
+
+interface MutationPayload {
+  message?: string;
+  errors?: Record<string, unknown>;
+  success?: { message?: string } | { message?: string }[];
+  error?: { message?: string };
+}
+
+async function readMutationResponse(response: Response): Promise<MutationPayload> {
+  if (new URL(response.url).pathname.startsWith('/connexion')) {
+    location.assign(`/connexion?referer=${encodeURIComponent(location.pathname)}`);
+    throw new SessionExpiredError();
+  }
+  let payload: MutationPayload;
+  try {
+    payload = (await response.json()) as MutationPayload;
+  } catch {
+    throw new Error(`César a répondu ${response.status} sans confirmation exploitable.`);
+  }
+  if (!response.ok || payload.error) {
+    const messages: string[] = [];
+    const collect = (value: unknown) => {
+      if (typeof value === 'string') messages.push(value);
+      else if (Array.isArray(value)) value.forEach(collect);
+      else if (value && typeof value === 'object') {
+        if ('message' in value && typeof value.message === 'string') messages.push(value.message);
+        else Object.values(value).forEach(collect);
+      }
+    };
+    collect(payload.errors);
+    if (payload.message) messages.push(payload.message);
+    if (payload.error?.message) messages.push(payload.error.message);
+    throw new Error([...new Set(messages)].join('\n') || `César a refusé la modification (${response.status}).`);
+  }
+  return payload;
+}
+
+export async function submitCourseHomework(upload: CourseUpload, files: File[]): Promise<string> {
+  const body = new FormData();
+  for (const field of upload.fields) body.append(field.name, field.value);
+  for (const file of files) body.append(upload.fileField, file, file.name);
+  const response = await siteFetch(upload.action, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'X-PepalJS-Header': 'POST', Accept: 'application/json' },
+    body,
+  });
+  const payload = await readMutationResponse(response);
+  const successes = Array.isArray(payload.success) ? payload.success : [payload.success];
+  return payload.message ?? (successes.map((entry) => entry?.message).filter(Boolean).join('\n') || 'Rendu mis à jour.');
+}
+
+export async function deleteCourseSubmission(id: string, token: string): Promise<string> {
+  const body = new FormData();
+  body.append('_token', token);
+  const response = await siteFetch(`/fichiers/${encodeURIComponent(id)}/supprimer`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'X-PepalJS-Header': 'POST', Accept: 'application/json' },
+    body,
+  });
+  const payload = await readMutationResponse(response);
+  const success = Array.isArray(payload.success) ? payload.success[0] : payload.success;
+  return success?.message ?? 'Rendu supprimé.';
+}
+
 export function useAbsences() {
   return useQuery({
     queryKey: ['page', '/mes-absences'],
@@ -125,12 +197,6 @@ export function useStudent() {
   });
 }
 
-export function useFiles() {
-  return useQuery({
-    queryKey: ['page', '/profil/fichiers'],
-    queryFn: async () => parseFiles(await loadPage('/profil/fichiers')),
-  });
-}
 
 export function useGrades() {
   return useQuery({ queryKey: ['page', '/mes-notes'], queryFn: async () => parseGrades(await loadPage('/mes-notes')) });

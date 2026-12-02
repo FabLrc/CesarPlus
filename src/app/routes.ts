@@ -12,12 +12,19 @@ import {
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { AbsencesPage } from '@/pages/AbsencesPage';
+import { AmaPage } from '@/pages/AmaPage';
+import { BookletPage } from '@/pages/BookletPage';
+import { CourseDetailPage } from '@/pages/CourseDetailPage';
 import { CoursesPage } from '@/pages/CoursesPage';
 import { FilesPage } from '@/pages/FilesPage';
 import { GradesPage } from '@/pages/GradesPage';
 import { HomePage } from '@/pages/HomePage';
+import { isNewsPath, NewsPage } from '@/pages/NewsPage';
+import { ProfilePage } from '@/pages/ProfilePage';
 import { SchedulePage } from '@/pages/SchedulePage';
 import { StudentPage } from '@/pages/StudentPage';
+import { SupportNewPage } from '@/pages/SupportNewPage';
+import { SupportPage } from '@/pages/SupportPage';
 
 export interface NavItem {
   title: string;
@@ -59,8 +66,27 @@ export const NATIVE_PAGES: Record<string, ComponentType> = {
   '/mes-notes': GradesPage,
   '/mes-absences': AbsencesPage,
   '/fiche-etudiant': StudentPage,
+  '/profil': ProfilePage,
+  '/profil/preferences': ProfilePage,
+  '/profil/outils-informatique': ProfilePage,
+  '/profil/mot-de-passe': ProfilePage,
+  '/profil/demandes-de-changement': ProfilePage,
   '/profil/fichiers': FilesPage,
+  '/demandes-de-support': SupportPage,
+  '/demandes-de-support/nouveau': SupportNewPage,
 };
+
+/** Résout aussi les pages paramétrées, sans détourner les sous-pages comme l'émargement. */
+export function nativePage(pathname: string): ComponentType | undefined {
+  if (isNewsPath(pathname)) return NewsPage;
+  if (/^(?:\/students\/[^/]+)?\/phases\/[^/]+\/contrat\/[^/]+\/(?:mission|evaluation-(?:intermediaire|finale|memoire))\/?$/i.test(pathname)) {
+    return BookletPage;
+  }
+  if (/^\/phases\/[^/]+\/rencontre-coach\/?$/i.test(pathname)) return BookletPage;
+  if (/^\/mes-cours\/ama\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/?$/i.test(pathname)) return AmaPage;
+  if (/^\/mes-cours\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/?$/i.test(pathname)) return CourseDetailPage;
+  return NATIVE_PAGES[pathname];
+}
 
 /** Entrée de menu correspondant le mieux à l'URL (la plus spécifique), ex. `/mes-cours/…` → Mes cours. */
 export function activeNavHref(pathname: string): string | undefined {

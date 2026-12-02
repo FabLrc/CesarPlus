@@ -14,7 +14,7 @@ import { ClassicPage } from '@/pages/ClassicPage';
 import { queryClient } from './data';
 import { PageTitleContext } from './page-title';
 import { interceptLinkClick, navigate, useLocation } from './router';
-import { NATIVE_PAGES } from './routes';
+import { nativePage } from './routes';
 import { setDisabled } from './runtime';
 import { AppSidebar } from './shell/AppSidebar';
 import { CommandMenu } from './shell/CommandMenu';
@@ -70,7 +70,7 @@ export function App({ shell }: { shell: ShellData }) {
 
 function RouteView() {
   const location = useLocation();
-  const Page = location.classic ? undefined : NATIVE_PAGES[location.pathname];
+  const Page = location.classic ? undefined : nativePage(location.pathname);
 
   // Navigation interne : le focus passe au contenu (sinon il reste sur le lien de la barre latérale).
   const previousPath = useRef(location.pathname);

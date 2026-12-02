@@ -1,4 +1,18 @@
-import { CalendarCheck2, Clock, FileUp, Info, Timer, TriangleAlert } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  CalendarCheck2,
+  Check,
+  Clock,
+  FileUp,
+  Info,
+  LoaderCircle,
+  Timer,
+  TriangleAlert,
+  Upload,
+} from 'lucide-react';
+import { type FormEvent, useEffect, useId, useState } from 'react';
+import { toast } from 'sonner';
+import { ABSENCES_QUERY_KEY, submitAbsenceJustification, useAbsenceJustification } from '@/app/absence-data';
 import { useAbsences } from '@/app/data';
 import { useShell } from '@/app/shell-context';
 import { SubjectTitle } from '@/components/lesson';
@@ -8,9 +22,12 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { SpotlightCard } from '@/components/spotlight-card';
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useNow } from '@/hooks/use-now';
+import type { AbsenceJustificationTarget } from '@/lib/parse/absences';
 import { formatDateSmart, formatDuration, normalizeRange, parseSlashDate, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -24,20 +41,196 @@ function statusTone(status: string): Tone {
 
 const isAbsence = (nature: string) => nature.toLowerCase().includes('absence');
 
+function JustificationDialog({ target, onClose }: { target: AbsenceJustificationTarget; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const form = useAbsenceJustification(target);
+  const inputId = useId();
+  const [file, setFile] = useState<File | null>(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const selectionKey = target.absences.join(',');
+
+  useEffect(() => {
+    setFile(null);
+    setError('');
+    setPending(false);
+  }, [target.routeName, selectionKey]);
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!form.data) return;
+    if (!file) {
+      setError('Sélectionnez un justificatif.');
+      return;
+    }
+    const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
+    if (form.data.extensions.length > 0 && !form.data.extensions.includes(extension)) {
+      setError(`Format non autorisé. Extensions acceptées : ${form.data.extensions.join(', ')}.`);
+      return;
+    }
+    if (form.data.maxSizeMb && file.size > form.data.maxSizeMb * 1024 * 1024) {
+      setError(`Le fichier dépasse la taille maximale de ${form.data.maxSizeMb} Mo.`);
+      return;
+    }
+
+    setPending(true);
+    setError('');
+    try {
+      const message = await submitAbsenceJustification(form.data, file);
+      toast.success(message);
+      await queryClient.invalidateQueries({ queryKey: ABSENCES_QUERY_KEY });
+      onClose();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : String(failure));
+    } finally {
+      setPending(false);
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && !pending && onClose()}>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>{target.title}</DialogTitle>
+          <DialogDescription>
+            Sélectionnez un fichier puis envoyez-le. Le justificatif s’applique aux absences listées ci-dessous.
+          </DialogDescription>
+        </DialogHeader>
+
+        {form.isPending && (
+          <div className="flex min-h-32 items-center justify-center gap-2 text-sm text-muted-foreground" role="status">
+            <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden />
+            Chargement du formulaire…
+          </div>
+        )}
+
+        {form.isError && (
+          <Alert variant="destructive">
+            <TriangleAlert />
+            <AlertTitle>Formulaire indisponible</AlertTitle>
+            <AlertDescription>
+              <p>{form.error instanceof Error ? form.error.message : String(form.error)}</p>
+              <Button variant="outline" size="sm" className="mt-2" onClick={() => form.refetch()}>
+                Réessayer
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {form.data && (
+          <form className="flex flex-col gap-4" onSubmit={submit}>
+            {form.data.absences.length > 0 && (
+              <div className="overflow-hidden rounded-lg border">
+                <Table>
+                  <TableHeader className="bg-muted/50">
+                    <TableRow>
+                      <TableHead className="pl-3">Nature</TableHead>
+                      <TableHead>Séance</TableHead>
+                      <TableHead className="pr-3">Matière</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {form.data.absences.map((absence) => (
+                      <TableRow key={`${absence.id}-${absence.date}`}>
+                        <TableCell className="pl-3">{absence.nature}</TableCell>
+                        <TableCell className="whitespace-nowrap tabular-nums">{absence.date}</TableCell>
+                        <TableCell className="pr-3 whitespace-normal">{absence.subject}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={inputId} className="text-sm font-medium">
+                Justificatif
+              </label>
+              <Input
+                id={inputId}
+                type="file"
+                required
+                accept={form.data.extensions.map((extension) => `.${extension}`).join(',') || undefined}
+                onChange={(event) => {
+                  setFile(event.target.files?.[0] ?? null);
+                  setError('');
+                }}
+              />
+              <p className="text-xs text-muted-foreground">
+                {form.data.extensions.length > 0 ? `Formats : ${form.data.extensions.join(', ')}` : 'Tous formats'}
+                {form.data.maxSizeMb ? ` · ${form.data.maxSizeMb} Mo maximum` : ''}
+              </p>
+            </div>
+
+            {error && (
+              <Alert variant="destructive">
+                <TriangleAlert />
+                <AlertTitle>Dépôt impossible</AlertTitle>
+                <AlertDescription className="whitespace-pre-line">{error}</AlertDescription>
+              </Alert>
+            )}
+
+            <DialogFooter>
+              <Button type="button" variant="outline" disabled={pending} onClick={onClose}>
+                Annuler
+              </Button>
+              <Button type="submit" disabled={pending || !file}>
+                {pending ? <LoaderCircle className="motion-safe:animate-spin" /> : <Upload />}
+                {pending ? 'Envoi…' : 'Envoyer'}
+              </Button>
+            </DialogFooter>
+          </form>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function AbsencesPage() {
   const absences = useAbsences();
   const shell = useShell();
   const now = useNow();
+  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [target, setTarget] = useState<AbsenceJustificationTarget>();
+
   if (absences.isPending) return <PageSkeleton kpis={3} />;
   if (absences.isError) return <PageError error={absences.error} onRetry={() => absences.refetch()} />;
 
-  const { rows, summary, anticipated } = absences.data;
+  const { rows, summary, anticipated, globalJustification } = absences.data;
   const toJustify = rows.filter((row) => row.canJustify);
   const session = shell.sessions.find((s) => s.selected)?.label;
   const absenceCount = rows.filter((row) => isAbsence(row.nature)).length;
   const latenessCount = rows.length - absenceCount;
   // La carte « Total » ne dit rien de plus tant qu'il n'y a que des absences.
   const showTotal = latenessCount > 0;
+  const allSelected = toJustify.length > 0 && toJustify.every((row) => selected.has(row.id));
+  const selectedRows = toJustify.filter((row) => selected.has(row.id));
+
+  const toggle = (id: string, checked: boolean) => {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  };
+
+  const openForRows = (chosen: typeof toJustify) => {
+    const route = globalJustification ?? chosen[0]?.justification;
+    if (!route || chosen.length === 0) return;
+    setTarget({
+      routeName: route.routeName,
+      title: route.title,
+      absences: [
+        ...new Set(
+          chosen.flatMap((row) => {
+            const justification = row.justification;
+            return justification && justification.absences.length > 0 ? justification.absences : [row.id];
+          }),
+        ),
+      ],
+    });
+  };
 
   return (
     <>
@@ -45,10 +238,14 @@ export function AbsencesPage() {
         title="Mes absences"
         description={`${plural(rows.length, 'absence ou retard', 'absences ou retards')}${session ? ` · Session ${session}` : ''}`}
         actions={
-          <Button size="sm" asChild>
-            <a href="/mes-absences" data-classic="true">
-              <FileUp /> Ajouter un justificatif
-            </a>
+          <Button
+            size="sm"
+            disabled={selectedRows.length === 0}
+            onClick={() => openForRows(selectedRows)}
+            title={selectedRows.length === 0 ? 'Sélectionnez au moins une absence à justifier' : undefined}
+          >
+            <FileUp />
+            {selectedRows.length > 1 ? `Justifier ${selectedRows.length} absences` : 'Ajouter un justificatif'}
           </Button>
         }
       />
@@ -105,8 +302,8 @@ export function AbsencesPage() {
           <TriangleAlert />
           <AlertTitle>{plural(toJustify.length, 'absence', 'absences')} sans justificatif</AlertTitle>
           <AlertDescription className="text-amber-900/80 dark:text-amber-200/80">
-            Le dépôt s’effectue dans l’interface d’origine, que le bouton « Justifier » ouvre directement : cochez les absences
-            concernées puis utilisez l’icône « + » de la ligne.
+            Cochez une ou plusieurs absences puis cliquez sur « Ajouter un justificatif ». Le dépôt s’effectue ici, avec les
+            formats et la taille acceptés par César.
           </AlertDescription>
         </Alert>
       )}
@@ -126,7 +323,22 @@ export function AbsencesPage() {
           <Table>
             <TableHeader className="bg-muted/50">
               <TableRow>
-                <TableHead className="pl-4">Séance</TableHead>
+                <TableHead className="w-10 pl-4">
+                  {toJustify.length > 0 && (
+                    <input
+                      type="checkbox"
+                      className="size-4 accent-primary"
+                      checked={allSelected}
+                      onChange={(event) => {
+                        setSelected(
+                          event.target.checked ? new Set(toJustify.map((row) => row.id)) : new Set(),
+                        );
+                      }}
+                      aria-label="Sélectionner toutes les absences à justifier"
+                    />
+                  )}
+                </TableHead>
+                <TableHead>Séance</TableHead>
                 <TableHead>Nature</TableHead>
                 <TableHead>Durée</TableHead>
                 <TableHead className="hidden lg:table-cell">Matière</TableHead>
@@ -142,6 +354,17 @@ export function AbsencesPage() {
                 return (
                   <TableRow key={row.id}>
                     <TableCell className="pl-4">
+                      {row.canJustify && (
+                        <input
+                          type="checkbox"
+                          className="size-4 accent-primary"
+                          checked={selected.has(row.id)}
+                          onChange={(event) => toggle(row.id, event.target.checked)}
+                          aria-label={`Sélectionner l’absence du ${day ? formatDateSmart(day, now, 'EEEE d MMMM') : row.date}`}
+                        />
+                      )}
+                    </TableCell>
+                    <TableCell>
                       <a href={row.href ?? '/mes-absences'} className="inline-block font-medium first-letter:uppercase hover:underline">
                         {day ? formatDateSmart(day, now, 'EEE d MMM') : row.date}
                       </a>
@@ -160,14 +383,15 @@ export function AbsencesPage() {
                     </TableCell>
                     <TableCell className="pr-4 text-right">
                       {row.canJustify && (
-                        <Button size="sm" variant="ghost" className="h-7" asChild>
-                          <a
-                            href="/mes-absences"
-                            data-classic="true"
-                            aria-label={`Justifier l’absence du ${day ? formatDateSmart(day, now, 'EEEE d MMMM') : row.date}, ${row.time}`}
-                          >
-                            <FileUp /> <span className="hidden lg:inline">Justifier</span>
-                          </a>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-7"
+                          aria-label={`Justifier l’absence du ${day ? formatDateSmart(day, now, 'EEEE d MMMM') : row.date}, ${row.time}`}
+                          onClick={() => openForRows([row])}
+                        >
+                          <FileUp /> <span className="hidden lg:inline">Justifier</span>
+                          {selected.has(row.id) && <Check className="size-3 lg:hidden" aria-hidden />}
                         </Button>
                       )}
                     </TableCell>
@@ -200,6 +424,16 @@ export function AbsencesPage() {
           )}
         </CardContent>
       </Card>
+
+      {target && (
+        <JustificationDialog
+          target={target}
+          onClose={() => {
+            setTarget(undefined);
+            setSelected(new Set());
+          }}
+        />
+      )}
     </>
   );
 }
