@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  Download,
   FilePlus2,
   FileText,
   FolderOpen,
@@ -19,6 +20,7 @@ import {
   useFiles,
 } from '@/app/files-data';
 import { PageError, PageHeader, PageSkeleton } from '@/components/page';
+import { StatusBadge } from '@/components/status-badge';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -38,6 +40,7 @@ import { plural } from '@/lib/format';
 import type {
   CertificateGroup,
   FileLink,
+  FileSection,
   LiveComponent,
   LiveDialog,
   PersonalFileGroup,
@@ -45,46 +48,96 @@ import type {
 } from '@/lib/parse/files';
 import { cn } from '@/lib/utils';
 
+/** Une ligne de section : séparateurs gérés par la liste parente. */
+const GROUP = 'min-w-0 py-3 first:pt-0 last:pb-0';
+
 function fileCount(count: number): string {
   return count === 0 ? 'Aucun fichier disponible' : `${plural(count, 'fichier')} ${count > 1 ? 'disponibles' : 'disponible'}`;
 }
 
+function uploadedCount(groups: FileSection['groups']): number {
+  return groups.reduce(
+    (sum, group) =>
+      sum + (group.kind === 'personal' ? Number(Boolean(group.file)) : group.kind === 'files' ? group.files.length : 0),
+    0,
+  );
+}
+
+function sectionSummary(section: FileSection): string | undefined {
+  if (section.groups.length === 0) return undefined;
+
+  const personal = section.groups.filter((group): group is PersonalFileGroup => group.kind === 'personal');
+  if (personal.length > 0) {
+    const done = personal.filter((group) => group.file).length;
+    const state = done === 0 ? 'Aucun fichier déposé' : `${plural(done, 'fichier')} déposé${done > 1 ? 's' : ''}`;
+    return `${state} sur ${personal.length} · glisser-déposer possible`;
+  }
+
+  const certificates = section.groups.filter((group) => group.kind === 'certificate').length;
+  if (certificates === section.groups.length) {
+    return plural(certificates, 'document officiel', 'documents officiels');
+  }
+
+  return fileCount(uploadedCount(section.groups));
+}
+
+function uploadHint(group: PersonalFileGroup): string {
+  const formats = group.upload.extensions.map((extension) => extension.toUpperCase()).join(', ');
+  return [formats || 'Tous formats', group.upload.maxSizeMb ? `${group.upload.maxSizeMb} Mo max` : '']
+    .filter(Boolean)
+    .join(' · ');
+}
+
 function FileRow({ file }: { file: FileLink }) {
+  const external = /^https?:/i.test(file.href);
   return (
     <a
       href={file.href}
-      className="group flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted"
-      target={/^https?:/i.test(file.href) ? '_blank' : undefined}
-      rel={/^https?:/i.test(file.href) ? 'noopener noreferrer' : undefined}
+      className="group flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm hover:bg-muted focus-visible:bg-muted"
+      target={external ? '_blank' : undefined}
+      rel={external ? 'noopener noreferrer' : undefined}
     >
-      <FileText className="size-4 shrink-0 text-muted-foreground" />
-      <span className="min-w-0 flex-1 truncate">{file.name}</span>
-      <span className="text-xs text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-        Télécharger
+      <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      <span className="line-clamp-2 min-w-0 flex-1 break-words" title={file.name}>
+        {file.name}
       </span>
+      <Download
+        className="size-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
+        aria-hidden
+      />
     </a>
   );
 }
 
 function ReadonlyGroup({ group }: { group: ReadonlyFileGroup }) {
+  if (group.files.length === 0) {
+    return (
+      <section className={GROUP}>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          <h3 className="flex min-w-0 items-center gap-2 text-sm font-medium">
+            <FolderOpen className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            <span className="min-w-0 break-words">{group.title}</span>
+          </h3>
+          <p className="text-xs text-muted-foreground">{group.note || 'Aucun fichier'}</p>
+        </div>
+      </section>
+    );
+  }
+
   return (
-    <div className="rounded-lg border p-3">
-      <div className="flex min-w-0 items-center gap-2 text-sm font-medium">
-        <FolderOpen className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-        <span className="truncate">{group.title}</span>
-      </div>
-      {group.files.length > 0 ? (
-        <ul className="mt-2 flex flex-col gap-1">
-          {group.files.map((file) => (
-            <li key={file.href}>
-              <FileRow file={file} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="mt-1.5 pl-6 text-xs text-muted-foreground">{group.note || 'Aucun fichier'}</p>
-      )}
-    </div>
+    <section className={GROUP}>
+      <h3 className="flex items-start gap-2 text-sm font-medium">
+        <FolderOpen className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+        <span className="min-w-0 break-words">{group.title}</span>
+      </h3>
+      <ul className="-mx-2 mt-1 flex flex-col">
+        {group.files.map((file) => (
+          <li key={file.href}>
+            <FileRow file={file} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -95,7 +148,6 @@ function PersonalGroup({ group }: { group: PersonalFileGroup }) {
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState('');
   const accept = group.upload.extensions.map((extension) => `.${extension}`).join(',') || undefined;
-  const limit = group.upload.maxSizeMb ? `${group.upload.maxSizeMb} Mo maximum` : '';
 
   const send = async (file: File) => {
     const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
@@ -150,7 +202,7 @@ function PersonalGroup({ group }: { group: PersonalFileGroup }) {
 
   return (
     <div
-      className={cn('rounded-lg border p-3', dragging && 'border-primary bg-primary/5')}
+      className={cn(GROUP, 'rounded-md transition-colors', dragging && 'bg-primary/5 ring-1 ring-primary/40')}
       onDragOver={(event) => {
         event.preventDefault();
         if (!pending) setDragging(true);
@@ -159,63 +211,76 @@ function PersonalGroup({ group }: { group: PersonalFileGroup }) {
       onDrop={drop}
       aria-busy={pending}
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2 text-sm font-medium">
-          <FolderOpen className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-          <span className="truncate">{group.title}</span>
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="min-w-0 break-words text-sm font-medium">{group.title}</h3>
+            <StatusBadge tone={group.file ? 'success' : 'warning'}>{group.file ? 'Déposé' : 'Manquant'}</StatusBadge>
+          </div>
+          <p className="mt-0.5 text-xs text-muted-foreground">{uploadHint(group)}</p>
         </div>
-        <span className={cn('shrink-0 text-xs', group.file ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground')}>
-          {group.file ? 'Déposé' : 'Manquant'}
-        </span>
+
+        <div className="flex shrink-0 items-center gap-1">
+          <input ref={input} type="file" accept={accept} className="sr-only" onChange={choose} tabIndex={-1} />
+          <Button
+            type="button"
+            size="sm"
+            variant={group.file ? 'outline' : 'default'}
+            className="h-7"
+            disabled={pending}
+            onClick={() => input.current?.click()}
+          >
+            {pending ? <LoaderCircle className="motion-safe:animate-spin" /> : group.file ? <Upload /> : <FilePlus2 />}
+            {pending ? 'Envoi…' : group.file ? 'Remplacer' : 'Déposer'}
+          </Button>
+          {group.file && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  className="text-destructive"
+                  disabled={pending}
+                  aria-label={`Supprimer ${group.title}`}
+                >
+                  <Trash2 />
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Supprimer « {group.title} » ?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Le fichier « {group.file.name} » sera supprimé de votre dossier. Vous pourrez en déposer un nouveau
+                    ensuite.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Annuler</AlertDialogCancel>
+                  <AlertDialogAction variant="destructive" onClick={() => void remove()}>
+                    Supprimer
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+        </div>
       </div>
 
       {group.file && (
-        <div className="mt-2 flex items-center gap-1 rounded-md border bg-muted/30 px-2 py-1.5">
+        <a
+          href={group.file.href}
+          className="group/file mt-2 flex items-center gap-2 rounded-md bg-muted/40 px-2.5 py-2 text-sm hover:bg-muted focus-visible:bg-muted"
+        >
           <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-          <a href={group.file.href} className="min-w-0 flex-1 truncate text-sm hover:underline">
+          <span className="line-clamp-2 min-w-0 flex-1 break-words" title={group.file.name}>
             {group.file.name}
-          </a>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button size="icon-sm" variant="ghost" className="text-destructive" aria-label={`Supprimer ${group.title}`}>
-                <Trash2 />
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Supprimer « {group.title} » ?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  Le fichier « {group.file.name} » sera supprimé de votre dossier. Vous pourrez en déposer un nouveau ensuite.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Annuler</AlertDialogCancel>
-                <AlertDialogAction variant="destructive" onClick={() => void remove()}>
-                  Supprimer
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </div>
+          </span>
+          <Download
+            className="size-3.5 shrink-0 text-muted-foreground transition-colors group-hover/file:text-foreground"
+            aria-hidden
+          />
+        </a>
       )}
-
-      <input ref={input} type="file" accept={accept} className="sr-only" onChange={choose} tabIndex={-1} />
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        className="mt-2 h-7"
-        disabled={pending}
-        onClick={() => input.current?.click()}
-      >
-        {pending ? <LoaderCircle className="motion-safe:animate-spin" /> : group.file ? <Upload /> : <FilePlus2 />}
-        {pending ? 'Envoi…' : group.file ? 'Remplacer' : 'Déposer un fichier'}
-      </Button>
-
-      <p className="mt-1.5 text-xs text-muted-foreground">
-        Glissez-déposez ou choisissez un fichier.
-        {group.upload.extensions.length > 0 ? ` Formats : ${group.upload.extensions.join(', ')}.` : ''} {limit}
-      </p>
 
       {error && (
         <Alert variant="destructive" className="mt-2">
@@ -342,19 +407,21 @@ function CertificateDialog({ group, onClose }: { group: CertificateGroup; onClos
 function CertificateGroupCard({ group }: { group: CertificateGroup }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="rounded-lg border p-3">
-      <div className="flex min-w-0 items-center gap-2 text-sm font-medium">
-        <Sparkles className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-        <span className="truncate">{group.title}</span>
+    <div className={GROUP}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="flex min-w-0 items-center gap-2 text-sm font-medium">
+          <Sparkles className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <span className="min-w-0 break-words">{group.title}</span>
+        </h3>
+        {group.component ? (
+          <Button size="sm" className="h-7 shrink-0" onClick={() => setOpen(true)}>
+            <Sparkles /> {group.component.buttonLabel}
+          </Button>
+        ) : (
+          <StatusBadge tone="neutral">Indisponible</StatusBadge>
+        )}
       </div>
-      {group.component ? (
-        <Button size="sm" className="mt-2 h-7" onClick={() => setOpen(true)}>
-          <Sparkles /> {group.component.buttonLabel}
-        </Button>
-      ) : (
-        <p className="mt-1.5 pl-6 text-xs text-muted-foreground">{group.note || 'Document indisponible pour le moment.'}</p>
-      )}
-      {group.component && group.note && <p className="mt-1.5 text-xs text-muted-foreground">{group.note}</p>}
+      {group.note && <p className="mt-1.5 text-xs text-muted-foreground">{group.note}</p>}
       {open && group.component && <CertificateDialog group={group} onClose={() => setOpen(false)} />}
     </div>
   );
@@ -388,33 +455,22 @@ export function FilesPage() {
         </nav>
       )}
 
-      <div className="reveal-list grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="reveal-list grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
         {sections.map((section) => (
           <Card key={section.title}>
             <CardHeader>
               <CardTitle>{section.title}</CardTitle>
-              {section.groups.length > 0 && (
-                <CardDescription>
-                  {section.groups.some((group) => group.kind === 'certificate')
-                    ? plural(section.groups.filter((group) => group.kind === 'certificate').length, 'document officiel', 'documents officiels')
-                    : fileCount(
-                        section.groups.reduce(
-                          (sum, group) =>
-                            sum +
-                            (group.kind === 'personal' ? Number(Boolean(group.file)) : group.kind === 'files' ? group.files.length : 0),
-                          0,
-                        ),
-                      )}
-                </CardDescription>
-              )}
+              {section.groups.length > 0 && <CardDescription>{sectionSummary(section)}</CardDescription>}
             </CardHeader>
-            <CardContent className="flex flex-col gap-2">
-              {section.note && <p className="text-sm text-muted-foreground">{section.note}</p>}
+            <CardContent className="flex flex-col divide-y">
               {section.groups.map((group) => {
                 if (group.kind === 'personal') return <PersonalGroup key={group.title} group={group} />;
                 if (group.kind === 'certificate') return <CertificateGroupCard key={group.title} group={group} />;
                 return <ReadonlyGroup key={group.title} group={group} />;
               })}
+              {section.groups.length === 0 && section.note && (
+                <p className="text-sm text-muted-foreground">{section.note}</p>
+              )}
             </CardContent>
           </Card>
         ))}
