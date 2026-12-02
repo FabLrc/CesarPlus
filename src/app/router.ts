@@ -1,5 +1,6 @@
 import type { MouseEvent } from 'react';
 import { useSyncExternalStore } from 'react';
+import { hasUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import { POPSTATE_EVENT } from './runtime';
 
 export interface AppLocation {
@@ -33,7 +34,13 @@ function update() {
 
 window.addEventListener(POPSTATE_EVENT, update);
 
-export function navigate(to: string, options: { classic?: boolean; replace?: boolean } = {}) {
+export function navigate(
+  to: string,
+  options: { classic?: boolean; replace?: boolean; force?: boolean } = {},
+) {
+  if (!options.force && hasUnsavedChanges() && !window.confirm('Des modifications ne sont pas enregistrées. Quitter cette page ?')) {
+    return;
+  }
   const url = new URL(to, location.href);
   const state: HistoryState = { cesarPlus: { classic: Boolean(options.classic) } };
   if (options.replace) history.replaceState(state, '', url);

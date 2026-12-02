@@ -6,9 +6,9 @@ import {
   GraduationCap,
   IdCard,
   LayoutDashboard,
-  LifeBuoy,
   type LucideIcon,
   MessagesSquare,
+  UserRound,
 } from 'lucide-react';
 import type { ComponentType } from 'react';
 import { AbsencesPage } from '@/pages/AbsencesPage';
@@ -48,9 +48,9 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: 'Administratif',
     items: [
+      { title: 'Mon profil', href: '/profil', icon: UserRound },
       { title: 'Fiche étudiant', href: '/fiche-etudiant', icon: IdCard, shortcut: 'F' },
       { title: 'Mes fichiers', href: '/profil/fichiers', icon: FolderOpen, shortcut: 'D' },
-      { title: 'Nouvelle demande', href: '/demandes-de-support/nouveau', icon: LifeBuoy },
       { title: 'Demandes de support', href: '/demandes-de-support', icon: MessagesSquare },
     ],
   },

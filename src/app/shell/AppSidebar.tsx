@@ -43,7 +43,7 @@ export function AppSidebar() {
       <SidebarHeader>
         <a
           href="/"
-          aria-label="César — accueil"
+          aria-label="César+ — accueil"
           className="relative isolate flex h-14 items-center overflow-hidden rounded-lg px-3 text-[#031d1e] outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring dark:text-white group-data-[collapsible=icon]:h-10 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
         >
           <ShaderBackground className="opacity-70 group-data-[collapsible=icon]:hidden" />

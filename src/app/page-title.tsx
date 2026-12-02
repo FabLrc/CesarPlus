@@ -8,6 +8,6 @@ export function usePageTitle(title: string | undefined) {
   useEffect(() => {
     if (!title) return;
     setTitle(title);
-    document.title = `${title} · César`;
+    document.title = `${title} · César+`;
   }, [title, setTitle]);
 }

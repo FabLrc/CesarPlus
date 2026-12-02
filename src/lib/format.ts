@@ -51,8 +51,29 @@ export function splitSubject(value: string): { code?: string; label: string } {
   return { code: match[1], label: capitalizeSentence(match[2] ?? '') };
 }
 
+/** Même libellé partout : « E42 OPTIMISATIONS… [M2] » → « E42 Optimisations… ». */
+export function formatSubject(value: string): string {
+  const { code, label } = splitSubject(value);
+  return [code, label].filter(Boolean).join(' ');
+}
+
+/** Garde les sigles (IA, ML, BDD, CI/CD…) et n'abaisse que les mots réellement en capitales. */
+function lowercaseSubjectWord(token: string): string {
+  const match = /^([^A-Z0-9]*)([A-Z0-9/&+#._-]+)(.*)$/.exec(token);
+  if (!match) return token.toLowerCase();
+  const [, prefix = '', core = '', suffix = ''] = match;
+  const letters = core.replace(/[^A-Z]/g, '');
+  if (core.length <= 3 || /[/\d&+#._-]/.test(core) || !/[AEIOUY]/.test(letters)) {
+    return `${prefix}${core}${suffix}`;
+  }
+  return `${prefix}${core.toLowerCase()}${suffix}`;
+}
+
 function capitalizeSentence(value: string): string {
-  const lower = value.toLowerCase();
+  const lower = value
+    .split(/(\s+)/)
+    .map((part) => (/^\s+$/.test(part) ? part : lowercaseSubjectWord(part)))
+    .join('');
   return lower.charAt(0).toUpperCase() + lower.slice(1);
 }
 

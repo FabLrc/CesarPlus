@@ -1,10 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
 import { useRef, useState, type FormEvent, type HTMLAttributes } from 'react';
 import { toast } from 'sonner';
 import { useLocation, navigate } from '@/app/router';
 import { SessionExpiredError } from '@/app/data';
 import { submitBooklet, useBooklet } from '@/app/learning-data';
+import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -213,6 +214,8 @@ function BookletFormView({ form }: { form: BookletForm }) {
   const location = useLocation();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
+  const [dirty, setDirty] = useState(false);
+  useUnsavedChanges(dirty);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     if (form.method !== 'post') return;
     event.preventDefault();
@@ -221,7 +224,8 @@ function BookletFormView({ form }: { form: BookletForm }) {
     try {
       const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
       const result = await submitBooklet(form.action, submitterBody(event.currentTarget, submitter));
-      if (result.redirect) navigate(result.redirect);
+      setDirty(false);
+      if (result.redirect) navigate(result.redirect, { force: true });
       else {
         await queryClient.invalidateQueries({ queryKey: ['page', location.href] });
         toast.success('Enregistrement effectué.');
@@ -233,7 +237,17 @@ function BookletFormView({ form }: { form: BookletForm }) {
     }
   };
   return (
-    <form action={form.action} method={form.method} onSubmit={submit} className="space-y-4">
+    <form
+      action={form.action}
+      method={form.method}
+      onSubmit={submit}
+      onChange={() => setDirty(true)}
+      onClickCapture={(event) => {
+        const target = event.target;
+        if (target instanceof HTMLElement && target.closest('button[type="button"]')) setDirty(true);
+      }}
+      className="space-y-4"
+    >
       {form.hidden.map((field, index) => hiddenInput(field, `${form.name}-hidden-${index}`))}
       {error ? <Alert variant="destructive"><AlertTitle>Validation impossible</AlertTitle><AlertDescription className="whitespace-pre-line">{error}</AlertDescription></Alert> : null}
       <div className="space-y-4">{form.nodes.map((node, index) => <Node node={node} key={index} />)}</div>
@@ -255,8 +269,16 @@ export function BookletPage() {
   if (!data) return <PageError error={new Error('Livret introuvable.')} />;
   return (
     <>
-      <PageHeader title={data.title} />
-      {data.breadcrumbs.length > 0 ? <nav aria-label="Fil d’Ariane" className="-mt-3 flex flex-wrap gap-2 text-sm text-muted-foreground">{data.breadcrumbs.map((crumb, index) => <span key={`${crumb.label}-${index}`}>{index > 0 ? <span className="mr-2">/</span> : null}{crumb.href ? <a className="text-primary underline-offset-4 hover:underline" href={crumb.href}>{crumb.label}</a> : crumb.label}</span>)}</nav> : null}
+      <PageHeader
+        title={data.title}
+        actions={
+          <Button variant="outline" size="sm" asChild>
+            <a href="/fiche-etudiant">
+              <ArrowLeft /> Fiche étudiant
+            </a>
+          </Button>
+        }
+      />
       <div className="space-y-4">{data.cards.map((card, index) => <BookletCardView card={card} key={`${card.title}-${index}`} />)}</div>
     </>
   );

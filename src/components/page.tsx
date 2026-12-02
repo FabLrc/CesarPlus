@@ -10,17 +10,20 @@ import { reportIssueUrl } from '@/lib/repo';
 
 export function PageHeader({
   title,
+  pageTitle,
   emoji,
   description,
   actions,
 }: {
   title: string;
+  /** Titre de l'onglet et du fil d'Ariane quand il diffère du titre affiché (ex. accueil personnalisé). */
+  pageTitle?: string;
   /** Décoration après le titre ; absente du titre de l'onglet et des lecteurs d'écran. */
   emoji?: string;
   description?: ReactNode;
   actions?: ReactNode;
 }) {
-  usePageTitle(title);
+  usePageTitle(pageTitle ?? title);
   return (
     <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
       <div className="space-y-1">

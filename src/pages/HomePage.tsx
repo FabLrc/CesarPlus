@@ -69,6 +69,7 @@ export function HomePage() {
     <>
       <PageHeader
         title={`Bonjour ${firstName}`}
+        pageTitle="Accueil"
         emoji="👋"
         description={
           <span className="inline-block first-letter:uppercase">
@@ -136,7 +137,7 @@ export function HomePage() {
               <>
                 <span className="font-medium">{plural(week.length, 'séance')}</span>
                 <a href="/emploi-du-temps" className={`text-muted-foreground hover:underline ${STRETCHED_LINK}`}>
-                  {formatHours(weekRemaining)} {weekRemaining > 0 ? 'restantes' : 'restante'}
+                  {formatHours(weekRemaining)} {weekRemaining > 1 ? 'restantes' : 'restante'}
                 </a>
               </>
             )}
@@ -154,16 +155,18 @@ export function HomePage() {
             </CardAction>
           </CardHeader>
           <CardFooter className="flex-col items-start gap-1 text-xs sm:text-sm">
-            <div className="flex w-full flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="font-medium">
-                {!lateness ? 'Retards : —' : /^aucun/i.test(lateness) ? lateness : `Retards : ${formatDuration(lateness)}`}
-              </span>
-              {data.absences.lastUnjustified && <StatusBadge tone="danger">À justifier</StatusBadge>}
-            </div>
+            <span className="font-medium">
+              {!lateness ? 'Retards : —' : /^aucun/i.test(lateness) ? lateness : `Retards : ${formatDuration(lateness)}`}
+            </span>
             <a href="/mes-absences" className={`line-clamp-2 text-muted-foreground hover:underline ${STRETCHED_LINK}`}>
-              {data.absences.lastUnjustified
-                ? `Dernière injustifiée : ${shortLongDate(data.absences.lastUnjustified.date, now)}`
-                : 'Rien à justifier'}
+              {data.absences.lastUnjustified ? (
+                <span className="inline-flex flex-wrap items-center gap-2">
+                  <span>Dernière injustifiée : {shortLongDate(data.absences.lastUnjustified.date, now)}</span>
+                  <StatusBadge tone="danger">À justifier</StatusBadge>
+                </span>
+              ) : (
+                'Rien à justifier'
+              )}
             </a>
           </CardFooter>
         </SpotlightCard>

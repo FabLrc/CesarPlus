@@ -40,7 +40,7 @@ function parsePagination(doc: Document): CoursesPagination | undefined {
     .map((button) => button.getAttribute('data-bs-title') ?? button.getAttribute('title') ?? '')
     .find((title) => /Dernière page/i.test(title));
   const totalPages =
-    Number(/(\d+)/.exec(lastTitle)?.[1]) ||
+    Number(/(\d+)/.exec(lastTitle ?? '')?.[1]) ||
     Math.max(page, ...buttons.map((button) => Number.parseInt(text(button), 10)).filter(Number.isFinite));
   const url = attr(component, 'data-live-url-value');
   const props = parseJsonAttr<Record<string, unknown>>(component, 'data-live-props-value');

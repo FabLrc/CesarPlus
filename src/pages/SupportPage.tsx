@@ -43,15 +43,7 @@ function RowCell({ column, row, typeLabels }: { column: SupportColumn; row: Supp
   return <span className={cn(column.kind === 'date' && 'tabular-nums text-muted-foreground')}>{value}</span>;
 }
 
-function SupportEmpty({
-  note,
-  filtered,
-  hasRows,
-}: {
-  note?: string;
-  filtered: boolean;
-  hasRows: boolean;
-}) {
+function SupportEmpty({ filtered, hasRows }: { filtered: boolean; hasRows: boolean }) {
   return (
     <Card className="py-0">
       <Empty className="py-12">
@@ -59,14 +51,15 @@ function SupportEmpty({
           <CircleHelp />
         </EmptyMedia>
         <EmptyHeader>
-          <EmptyTitle>{filtered ? 'Aucune demande correspondante' : 'Aucune demande affichée'}</EmptyTitle>
+          <EmptyTitle>
+            {filtered ? 'Aucune demande correspondante' : hasRows ? 'Liste indisponible' : 'Aucune demande'}
+          </EmptyTitle>
           <EmptyDescription>
             {filtered
               ? 'Aucune demande ne correspond à la recherche ou au type sélectionné.'
-              : note ??
-                (hasRows
-                  ? 'César a renvoyé des demandes dans une structure non reconnue.'
-                  : 'Vous n’avez encore envoyé aucune demande de support.')}
+              : hasRows
+                ? 'César a renvoyé des demandes dans une structure non reconnue.'
+                : 'Vous n’avez encore envoyé aucune demande de support.'}
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
@@ -101,7 +94,7 @@ export function SupportPage() {
     const visible = requests.data.rows.filter((row) => {
       if (type && row.type !== type && !row.cells.some((cell) => cell.toLowerCase() === selectedLabel)) return false;
       if (!needle) return true;
-      return row.cells.join(' ').toLowerCase().includes(needle) || (row.href ?? '').toLowerCase().includes(needle);
+      return row.cells.join(' ').toLowerCase().includes(needle);
     });
     if (sort === 'recent' || sort === 'oldest') {
       const missing = sort === 'recent' ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY;
@@ -149,7 +142,6 @@ export function SupportPage() {
               onChange={(event) => setQuery(event.target.value)}
               placeholder={data.searchPlaceholder || 'Rechercher…'}
               className="pl-8"
-              pattern="^[^<>&]*$"
             />
           </div>
           {data.types.length > 0 && (
@@ -238,7 +230,7 @@ export function SupportPage() {
           </Table>
         </Card>
       ) : (
-        <SupportEmpty note={data.note} filtered={filtered} hasRows={data.rows.length > 0} />
+        <SupportEmpty filtered={filtered} hasRows={data.rows.length > 0} />
       )}
     </>
   );

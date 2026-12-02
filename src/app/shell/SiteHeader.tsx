@@ -34,7 +34,7 @@ export function SiteHeader({ title }: { title: string }) {
           {pathname !== '/' && (
             <>
               <BreadcrumbItem className="hidden md:block">
-                <BreadcrumbLink href="/">César</BreadcrumbLink>
+                <BreadcrumbLink href="/">César+</BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator className="hidden md:block" />
             </>
@@ -48,7 +48,7 @@ export function SiteHeader({ title }: { title: string }) {
             </>
           )}
           <BreadcrumbItem className="min-w-0">
-            <BreadcrumbPage className="truncate">{navItem?.title ?? (title || 'César')}</BreadcrumbPage>
+            <BreadcrumbPage className="truncate">{navItem?.title ?? (title || 'César+')}</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>

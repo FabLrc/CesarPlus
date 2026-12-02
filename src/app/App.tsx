@@ -8,6 +8,7 @@ import { ReportIssueButton } from '@/components/page';
 import { Button } from '@/components/ui/button';
 import { SidebarInset, SidebarProvider, SIDEBAR_STORAGE_KEY } from '@/components/ui/sidebar';
 import { Toaster } from '@/components/ui/sonner';
+import { hasUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import type { ShellData } from '@/lib/parse/shell';
 import { checkForUpdate } from '@/lib/update-check';
 import { ClassicPage } from '@/pages/ClassicPage';
@@ -25,6 +26,15 @@ import { ThemeProvider } from './theme';
 export function App({ shell }: { shell: ShellData }) {
   const [title, setTitle] = useState('');
   useEffect(() => void checkForUpdate(), []);
+  useEffect(() => {
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (!hasUnsavedChanges()) return;
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, []);
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
@@ -72,25 +82,34 @@ function RouteView() {
   const location = useLocation();
   const Page = location.classic ? undefined : nativePage(location.pathname);
 
-  // Navigation interne : le focus passe au contenu (sinon il reste sur le lien de la barre latérale).
-  const previousPath = useRef(location.pathname);
+  // Navigation interne, y compris changement de query : focus et annonce du nouveau contenu.
+  const previousHref = useRef(location.href);
+  const announcement = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (previousPath.current === location.pathname) return;
-    previousPath.current = location.pathname;
+    if (previousHref.current === location.href) return;
+    const samePath = previousHref.current.split('?')[0] === location.pathname;
+    previousHref.current = location.href;
     document.getElementById('main')?.focus({ preventScroll: true });
-  }, [location.pathname]);
+    if (samePath && announcement.current) {
+      const page = new URLSearchParams(location.href.split('?')[1] ?? '').get('page');
+      announcement.current.textContent = page ? `Page ${page}` : 'Contenu mis à jour';
+    }
+  }, [location.href, location.pathname]);
 
   return (
-    // Les blocs de la page apparaissent en cascade (voir `.page-enter` dans styles.css).
-    <div className="page-enter flex flex-1 flex-col gap-6">
-      {Page ? (
-        <PageErrorBoundary key={location.href} href={location.href}>
-          <Page />
-        </PageErrorBoundary>
-      ) : (
-        <ClassicPage href={location.href} />
-      )}
-    </div>
+    <>
+      <div ref={announcement} role="status" className="sr-only" />
+      {/* Les blocs de la page apparaissent en cascade (voir `.page-enter` dans styles.css). */}
+      <div className="page-enter flex flex-1 flex-col gap-6">
+        {Page ? (
+          <PageErrorBoundary key={location.href} href={location.href}>
+            <Page />
+          </PageErrorBoundary>
+        ) : (
+          <ClassicPage href={location.href} />
+        )}
+      </div>
+    </>
   );
 }
 

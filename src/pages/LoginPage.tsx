@@ -7,7 +7,7 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { SpotlightCard } from '@/components/spotlight-card';
-import { CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { CardContent, CardHeader } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import type { LoginData } from '@/lib/parse/login';
 
@@ -68,13 +68,13 @@ export function LoginPage({ data }: { data: LoginData }) {
       <ThemeToggle className="absolute top-4 right-4" />
 
       <div className="page-enter flex w-full max-w-sm flex-col gap-6">
-        <a href="/" aria-label="César — accueil" className="mx-auto text-[#031d1e] dark:text-white">
+        <a href="/" aria-label="César+ — accueil" className="mx-auto text-[#031d1e] dark:text-white">
           <Logo className="h-16 w-auto" />
         </a>
 
         <SpotlightCard className="shadow-xs">
           <CardHeader className="text-center">
-            <CardTitle className="text-xl">Connexion</CardTitle>
+            <h1 className="text-xl leading-none font-semibold">Connexion</h1>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             {data.errors.map((message) => (

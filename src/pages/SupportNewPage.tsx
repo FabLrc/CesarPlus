@@ -5,6 +5,8 @@ import { toast } from 'sonner';
 import { SessionExpiredError } from '@/app/data';
 import { navigate } from '@/app/router';
 import { submitSupportRequest, useSupportForm, validateSupportFiles } from '@/app/support-data';
+import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
+import { capitalizeWords } from '@/lib/format';
 import { PageError, PageHeader, PageSkeleton } from '@/components/page';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -84,7 +86,9 @@ function SupportRequestForm({ form }: { form: SupportFormData }) {
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
   const [serverError, setServerError] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
+  const [dirty, setDirty] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  useUnsavedChanges(dirty);
 
   const identity = form.fields.filter((field) => field.disabled);
   const hidden = form.fields.filter((field) => field.type === 'hidden' && !field.disabled);
@@ -92,6 +96,7 @@ function SupportRequestForm({ form }: { form: SupportFormData }) {
 
   const setValue = (name: string, value: string) => {
     setValues((current) => ({ ...current, [name]: value }));
+    setDirty(true);
   };
 
   const addFiles = (event: ChangeEvent<HTMLInputElement>) => {
@@ -105,6 +110,7 @@ function SupportRequestForm({ form }: { form: SupportFormData }) {
       else accepted.push(file);
     }
     setFileErrors(errors);
+    if (accepted.length > 0) setDirty(true);
     setFiles((current) => {
       const seen = new Set(current.map((file) => `${file.name}:${file.size}:${file.lastModified}`));
       return [
@@ -142,8 +148,9 @@ function SupportRequestForm({ form }: { form: SupportFormData }) {
     try {
       const result = await submitSupportRequest(form, { values, files });
       await queryClient.invalidateQueries({ queryKey: ['page', '/demandes-de-support'] });
+      setDirty(false);
       toast.success(result.message);
-      navigate(result.href || '/demandes-de-support');
+      navigate(result.href || '/demandes-de-support', { force: true });
     } catch (error) {
       if (error instanceof SessionExpiredError) return;
       const message = error instanceof Error ? error.message : String(error);
@@ -162,7 +169,7 @@ function SupportRequestForm({ form }: { form: SupportFormData }) {
   return (
     <>
       <PageHeader
-        title={form.title}
+        title="Nouvelle demande"
         description="Décrivez votre besoin ; l’identité est reprise depuis votre compte César."
         actions={
           <Button variant="outline" asChild>
@@ -219,7 +226,12 @@ function SupportRequestForm({ form }: { form: SupportFormData }) {
                     <label htmlFor={field.id} className="text-sm font-medium">
                       {field.label}
                     </label>
-                    <Input id={field.id} value={field.value} disabled readOnly />
+                    <Input
+                      id={field.id}
+                      value={/nom|prénom/i.test(field.label) ? capitalizeWords(field.value) : field.value}
+                      disabled
+                      readOnly
+                    />
                   </div>
                 ))}
               </div>
@@ -266,6 +278,7 @@ function SupportRequestForm({ form }: { form: SupportFormData }) {
                   ref={fileInput}
                   type="file"
                   multiple
+                  tabIndex={-1}
                   className="sr-only"
                   aria-label="Ajouter des fichiers à la demande"
                   accept={form.files.extensions.map((extension) => `.${extension}`).join(',')}
@@ -304,7 +317,10 @@ function SupportRequestForm({ form }: { form: SupportFormData }) {
                         variant="ghost"
                         size="icon-sm"
                         aria-label={`Retirer ${file.name}`}
-                        onClick={() => setFiles((current) => current.filter((_, position) => position !== index))}
+                        onClick={() => {
+                          setFiles((current) => current.filter((_, position) => position !== index));
+                          setDirty(true);
+                        }}
                       >
                         <X />
                       </Button>
