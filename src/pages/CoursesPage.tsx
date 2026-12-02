@@ -1,5 +1,5 @@
-import { ArrowDownUp, PenLine, Search } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { ArrowDownUp, ChevronLeft, ChevronRight, PenLine, Search } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { useCourses, useSchedule } from '@/app/data';
 import { navigate } from '@/app/router';
 import { useShell } from '@/app/shell-context';
@@ -15,6 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useNow } from '@/hooks/use-now';
 import { capitalizeWords, formatDateSmart, formatHours, formatTime, plural, splitSubject } from '@/lib/format';
+import type { CoursesPagination } from '@/lib/parse/courses';
 import { subjectColor } from '@/lib/subject-colors';
 import { cn } from '@/lib/utils';
 
@@ -26,13 +27,20 @@ interface Progression {
 }
 
 export function CoursesPage() {
-  const courses = useCourses();
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState<CoursesPagination>();
+  const courses = useCourses(page, pagination);
   const schedule = useSchedule();
   const shell = useShell();
   const now = useNow();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'todo'>('all');
   const [byNext, setByNext] = useState(false);
+
+  useEffect(() => {
+    const next = courses.data?.pagination;
+    if (next && next.page === page) setPagination(next);
+  }, [courses.data, page]);
 
   const progression = useMemo(() => {
     const map = new Map<string, Progression>();
@@ -64,6 +72,8 @@ export function CoursesPage() {
     rows.sort((a, b) => nextOf(a.id) - nextOf(b.id));
   }
   const session = shell.sessions.find((s) => s.selected)?.label;
+  const pageInfo = courses.data.pagination;
+  const paginated = Boolean(pageInfo && pageInfo.totalPages > 1);
 
   return (
     <>
@@ -95,7 +105,9 @@ export function CoursesPage() {
           <ToggleGroupItem value="all">Toutes</ToggleGroupItem>
           <ToggleGroupItem value="todo">
             AMA à compléter
-            {todo.length > 0 && <span className="ml-1 rounded-full bg-primary px-1.5 text-[10px] text-primary-foreground">{todo.length}</span>}
+            {todo.length > 0 && !paginated && (
+              <span className="ml-1 rounded-full bg-primary px-1.5 text-[10px] text-primary-foreground">{todo.length}</span>
+            )}
           </ToggleGroupItem>
         </ToggleGroup>
         <Button
@@ -108,13 +120,15 @@ export function CoursesPage() {
           <ArrowDownUp /> Prochaine séance
         </Button>
         {courses.data.total > courses.data.rows.length && (
-          <span className="text-xs text-muted-foreground sm:ml-auto">
-            {courses.data.rows.length} sur {courses.data.total} affichés
+          <span role="status" className="text-xs text-muted-foreground sm:ml-auto">
+            {courses.isFetching
+              ? 'Chargement de la page…'
+              : `${courses.data.rows.length} sur ${courses.data.total} affichés`}
           </span>
         )}
       </div>
 
-      <Card className="overflow-hidden py-0">
+      <Card className="overflow-hidden py-0" aria-busy={courses.isFetching}>
         <Table>
           <TableHeader className="bg-muted/50">
             <TableRow>
@@ -155,8 +169,18 @@ export function CoursesPage() {
                         <SubjectTitle name={row.name} />
                       </a>
                     </div>
-                    <div className="mt-1 pl-5.5 text-xs text-muted-foreground md:hidden">
-                      {row.teachers.map(capitalizeWords).join(', ')}
+                    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 pl-5.5 text-xs text-muted-foreground md:hidden">
+                      {row.teachers.length > 0 && <span>{row.teachers.map(capitalizeWords).join(', ')}</span>}
+                      {progress?.next !== undefined && (
+                        <span className="first-letter:uppercase">
+                          Prochaine : {formatDateSmart(progress.next, now, 'EEE d MMM')} · {formatTime(progress.next)}
+                        </span>
+                      )}
+                      {progress && target > 0 && (
+                        <span className="tabular-nums">
+                          Progression : {formatHours(progress.done)} / {formatHours(target)}
+                        </span>
+                      )}
                     </div>
                   </TableCell>
                   <TableCell className="hidden text-muted-foreground md:table-cell">
@@ -200,8 +224,8 @@ export function CoursesPage() {
                         </a>
                       </Button>
                     ) : (
-                      <span className="text-muted-foreground" title={row.ama.label || undefined}>
-                        —<span className="sr-only">{row.ama.label || 'Aucun statut'}</span>
+                      <span className="text-xs leading-tight whitespace-normal text-muted-foreground">
+                        {row.ama.label || 'Aucun statut'}
                       </span>
                     )}
                   </TableCell>
@@ -211,6 +235,38 @@ export function CoursesPage() {
           </TableBody>
         </Table>
       </Card>
+
+      {pageInfo && pageInfo.totalPages > 1 ? (
+        <nav aria-label="Pagination des cours" className="flex flex-wrap items-center justify-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={pageInfo.page <= 1 || courses.isFetching}
+            onClick={() => setPage(Math.max(1, pageInfo.page - 1))}
+          >
+            <ChevronLeft /> Précédente
+          </Button>
+          <span role="status" className="text-sm text-muted-foreground">
+            Page {pageInfo.page} sur {pageInfo.totalPages}
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={pageInfo.page >= pageInfo.totalPages || courses.isFetching}
+            onClick={() => setPage(Math.min(pageInfo.totalPages, pageInfo.page + 1))}
+          >
+            Suivante <ChevronRight />
+          </Button>
+        </nav>
+      ) : courses.data.total > courses.data.rows.length ? (
+        <div className="flex justify-center">
+          <Button variant="outline" size="sm" asChild>
+            <a href="/mes-cours" data-classic="true">
+              Ouvrir toutes les matières dans l’interface d’origine
+            </a>
+          </Button>
+        </div>
+      ) : null}
     </>
   );
 }

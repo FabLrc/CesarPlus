@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
-import { useState, type FormEvent, type HTMLAttributes } from 'react';
+import { Plus, Trash2 } from 'lucide-react';
+import { useRef, useState, type FormEvent, type HTMLAttributes } from 'react';
 import { toast } from 'sonner';
 import { useLocation, navigate } from '@/app/router';
 import { SessionExpiredError } from '@/app/data';
@@ -23,9 +23,9 @@ import type {
 } from '@/lib/parse/booklet';
 
 const TEXTAREA_CLASS =
-  'min-h-24 w-full min-w-0 resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30';
+  'min-h-24 w-full min-w-0 resize-y rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30';
 const SELECT_CLASS =
-  'h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30';
+  'h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30';
 
 function toneClass(tone: BookletTone): string {
   if (tone === 'success') return 'border-green-500/40 bg-green-500/10 text-green-800 dark:text-green-200';
@@ -165,15 +165,26 @@ function replaceCollectionToken<T extends { name: string; id?: string }>(field: 
 
 function Collection({ field }: { field: BookletCollectionField }) {
   const [items, setItems] = useState(field.items);
+  const nextKey = useRef(field.items.length);
   const addItem = () => {
-    const key = String(items.length);
+    const key = String(nextKey.current++);
     setItems((current) => [...current, { key, fields: field.template.map((item) => replaceCollectionToken(item, key)), hidden: field.templateHidden.map((item) => ({ ...item, name: item.name.replaceAll('__name__', key) })) }]);
   };
   return (
     <fieldset className="space-y-3">
       {field.legend ? <legend className="text-sm font-medium">{field.legend}</legend> : null}
       {items.map((item) => (
-        <div className="space-y-3 rounded-md border border-border/70 p-3" key={item.key}>
+        <div className="relative space-y-3 rounded-md border border-border/70 p-3 pr-12" key={item.key}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="absolute top-2 right-2 text-destructive"
+            aria-label={`Supprimer ${field.legend || 'cette entrée'}`}
+            onClick={() => setItems((current) => current.filter((entry) => entry.key !== item.key))}
+          >
+            <Trash2 />
+          </Button>
           {item.hidden.map((hidden, index) => hiddenInput(hidden, `${item.key}-hidden-${index}`))}
           {item.fields.map((itemField) => itemField.kind === 'collection' ? null : <Field field={itemField} key={itemField.id ?? itemField.name} />)}
         </div>

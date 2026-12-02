@@ -48,7 +48,7 @@ export function CommandMenu() {
   const [open, setOpen] = useState(false);
   const { setTheme } = useTheme();
   const location = useLocation();
-  const courses = useCourses(open);
+  const courses = useCourses(1, undefined, open);
 
   useEffect(() => {
     let lastG = 0;

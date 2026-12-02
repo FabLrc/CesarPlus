@@ -1,7 +1,7 @@
-import { QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
 import { parseAbsences } from '@/lib/parse/absences';
 import { parseCourse, type CourseUpload } from '@/lib/parse/course';
-import { parseCourses } from '@/lib/parse/courses';
+import { parseCourses, type CoursesPagination } from '@/lib/parse/courses';
 import { ParseError } from '@/lib/parse/dom';
 import { parseGrades } from '@/lib/parse/grades';
 import { parseHome } from '@/lib/parse/home';
@@ -103,11 +103,42 @@ export function useHome() {
   });
 }
 
-export function useCourses(enabled = true) {
+/** Relit une page de la liste via l'action `goToPage` du LiveComponent de César. */
+async function loadCoursesPage(pagination: CoursesPagination, page: number) {
+  const body = new FormData();
+  body.append(
+    'data',
+    JSON.stringify({
+      props: pagination.live.props,
+      updated: {},
+      args: { page: String(page) },
+    }),
+  );
+  const response = await siteFetch(`${pagination.live.url}/${encodeURIComponent(pagination.live.action)}`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      Accept: 'application/vnd.live-component+html',
+      'X-Requested-With': 'XMLHttpRequest',
+      'X-Live-Url': location.pathname + location.search,
+    },
+    body,
+  });
+
+  if (new URL(response.url).pathname.startsWith('/connexion')) {
+    location.assign(`/connexion?referer=${encodeURIComponent(location.pathname)}`);
+    throw new SessionExpiredError();
+  }
+  if (!response.ok) throw new Error(`César a refusé la page ${page} (${response.status}).`);
+  return parseCourses(new DOMParser().parseFromString(await response.text(), 'text/html'));
+}
+
+export function useCourses(page = 1, pagination?: CoursesPagination, enabled = true) {
   return useQuery({
-    queryKey: ['page', '/mes-cours'],
-    queryFn: async () => parseCourses(await loadPage('/mes-cours')),
-    enabled,
+    queryKey: page === 1 ? ['page', '/mes-cours'] : ['page', '/mes-cours', page],
+    queryFn: async () => (page === 1 ? parseCourses(await loadPage('/mes-cours')) : loadCoursesPage(pagination!, page)),
+    enabled: enabled && (page === 1 || Boolean(pagination)),
+    placeholderData: keepPreviousData,
   });
 }
 
