@@ -14,7 +14,7 @@ import type { SupportColumn, SupportRequestRow } from '@/lib/parse/support';
 import { cn } from '@/lib/utils';
 
 const SELECT_CLASS =
-  'h-9 min-w-0 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30';
+  'h-9 min-w-0 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring dark:bg-input/30';
 
 type SortOrder = 'default' | 'recent' | 'oldest' | 'az' | 'za';
 

@@ -33,7 +33,7 @@ const HOUR_MS = 3_600_000;
 
 /** Lien étiré sur toute la carte (la carte est `relative`) ; l'anneau de focus suit les coins de la carte. */
 const STRETCHED_LINK =
-  'after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-xl focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50';
+  'after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-xl focus-visible:after:ring-[3px] focus-visible:after:ring-ring';
 
 /** Carte entièrement cliquable (lien étiré) : le survol d'un lien ou bouton interne met la carte en relief. */
 const CLICKABLE_CARD =

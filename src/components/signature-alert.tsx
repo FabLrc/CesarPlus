@@ -47,7 +47,7 @@ export function SignatureAlert() {
       <SignatureButton
         lesson={lesson}
         size="lg"
-        className="bg-amber-600 text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-amber-950 dark:hover:bg-amber-400"
+        className="bg-amber-700 text-white hover:bg-amber-800 dark:bg-amber-500 dark:text-amber-950 dark:hover:bg-amber-400"
       />
     </div>
   );

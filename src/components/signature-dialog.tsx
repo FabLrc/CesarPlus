@@ -6,6 +6,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
   useSyncExternalStore,
@@ -16,6 +17,7 @@ import { navigate } from '@/app/router';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import type { Lesson } from '@/lib/parse/schedule';
 import {
   liveComponentBody,
@@ -178,6 +180,78 @@ function SignaturePad({
   );
 }
 
+/** Alternative accessible : génère une signature manuscrite stylisée à partir du nom saisi. */
+function TypedSignaturePad({
+  page,
+  name,
+  onNameChange,
+  onChange,
+}: {
+  page: LoadedSignature;
+  name: string;
+  onNameChange: (value: string) => void;
+  onChange: (value: string) => void;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const inputId = useId();
+  const width = page.canvas.width ?? 300;
+  const height = page.canvas.height ?? 150;
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext('2d');
+    if (!canvas || !context) return;
+
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    const value = name.trim();
+    if (!value) {
+      onChange('');
+      return;
+    }
+
+    context.fillStyle = '#111827';
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    let fontSize = Math.floor(canvas.height * 0.34);
+    const maxWidth = canvas.width * 0.9;
+    context.font = `italic 600 ${fontSize}px "Segoe Script", "Brush Script MT", "Lucida Handwriting", cursive`;
+    while (fontSize > 12 && context.measureText(value).width > maxWidth) {
+      fontSize -= 2;
+      context.font = `italic 600 ${fontSize}px "Segoe Script", "Brush Script MT", "Lucida Handwriting", cursive`;
+    }
+    context.fillText(value, canvas.width / 2, canvas.height / 2, maxWidth);
+    onChange(canvas.toDataURL('image/png'));
+  }, [name, onChange]);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <canvas
+        ref={canvasRef}
+        width={width}
+        height={height}
+        role="img"
+        aria-label="Aperçu de la signature dactylographiée"
+        className="block w-full max-w-full rounded-md border bg-white shadow-xs dark:bg-white"
+      />
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={inputId} className="text-sm font-medium">
+          Nom et prénom
+        </label>
+        <Input
+          id={inputId}
+          value={name}
+          onChange={(event) => onNameChange(event.currentTarget.value)}
+          placeholder="Prénom Nom"
+          autoComplete="name"
+        />
+        <p className="text-xs text-muted-foreground">
+          La signature est générée à partir de ce nom. Elle remplace le tracé manuel.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 function responseErrors(doc: Document): string[] {
   return [
     ...new Set(
@@ -203,9 +277,17 @@ function navigateTo(url: string, href: string) {
 }
 
 function SignatureSheet({ page, onSuccess }: { page: LoadedSignature; onSuccess: () => void }) {
+  const [mode, setMode] = useState<'draw' | 'type'>('draw');
+  const [typedName, setTypedName] = useState('');
   const [signature, setSignature] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
+
+  const changeMode = (next: 'draw' | 'type') => {
+    setMode(next);
+    setSignature('');
+    setError(undefined);
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -259,6 +341,7 @@ function SignatureSheet({ page, onSuccess }: { page: LoadedSignature; onSuccess:
 
       if (redirect) navigateTo(redirect, page.href);
       else if (response.redirected) navigateTo(response.url, page.href);
+      toast.success('Présence émargée.');
       onSuccess();
     } catch (cause) {
       if (cause instanceof SignatureUnavailableError) {
@@ -285,7 +368,32 @@ function SignatureSheet({ page, onSuccess }: { page: LoadedSignature; onSuccess:
         ))}
       </div>
 
-      <SignaturePad page={page} onChange={setSignature} />
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Mode de signature">
+        <Button
+          type="button"
+          size="sm"
+          variant={mode === 'draw' ? 'default' : 'outline'}
+          aria-pressed={mode === 'draw'}
+          onClick={() => changeMode('draw')}
+        >
+          Dessiner
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant={mode === 'type' ? 'default' : 'outline'}
+          aria-pressed={mode === 'type'}
+          onClick={() => changeMode('type')}
+        >
+          Saisir au clavier
+        </Button>
+      </div>
+
+      {mode === 'draw' ? (
+        <SignaturePad page={page} onChange={setSignature} />
+      ) : (
+        <TypedSignaturePad page={page} name={typedName} onNameChange={setTypedName} onChange={setSignature} />
+      )}
 
       {error && (
         <Alert variant="destructive">
