@@ -157,9 +157,14 @@ export function YearGrid({
   };
   const firstDay = new Date(start.getFullYear(), start.getMonth(), 1).getTime();
   const nextYearStart = new Date(start.getFullYear() + 1, start.getMonth(), 1).getTime();
-  const [activeKey, setActiveKey] = useState(() =>
-    now >= firstDay && now < nextYearStart ? startOfDay(now).getTime() : firstDay,
-  );
+  const [focusKey, setActiveKey] = useState<number>();
+  // Si la période affichée change, la case mémorisée n'existe plus : retour à aujourd'hui ou au 1er jour.
+  const activeKey =
+    focusKey !== undefined && focusKey >= firstDay && focusKey < nextYearStart
+      ? focusKey
+      : now >= firstDay && now < nextYearStart
+        ? startOfDay(now).getTime()
+        : firstDay;
   const gridRef = useRef<HTMLDivElement>(null);
 
   const moveFocus = (event: ReactKeyboardEvent<HTMLButtonElement>, key: number) => {
