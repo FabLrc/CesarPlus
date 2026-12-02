@@ -4,6 +4,8 @@ import { type FormEvent, useState } from 'react';
 import { toast } from 'sonner';
 import { submitAma, useAma } from '@/app/learning-data';
 import { navigate, useLocation } from '@/app/router';
+import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
+import { formatSubject } from '@/lib/format';
 import { PageError, PageHeader, PageSkeleton } from '@/components/page';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -47,10 +49,12 @@ function buildBody(data: AmaData, values: Record<string, string>): FormData {
 function RatingField({
   field,
   value,
+  answered,
   onChange,
 }: {
   field: AmaRating;
   value: string;
+  answered: boolean;
   onChange: (value: string) => void;
 }) {
   const label = ratingLabel(field, value);
@@ -86,11 +90,11 @@ function RatingField({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         aria-label={field.prompt}
-        aria-valuetext={label}
+        aria-valuetext={answered ? label : 'Non répondu'}
         className="mt-2 w-full accent-primary"
       />
       <output htmlFor={field.id} className="block text-xs text-muted-foreground">
-        {label ?? `Valeur ${value}`}
+        {answered ? (label ?? `Valeur ${value}`) : 'Non répondu'}
       </output>
     </div>
   );
@@ -200,18 +204,34 @@ function AmaForm({ data }: { data: AmaData }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   const [sent, setSent] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [answered, setAnswered] = useState<Set<string>>(
+    () => new Set(data.fields.flatMap((field) => (field.kind === 'rating' && field.value !== undefined ? [field.name] : []))),
+  );
+  useUnsavedChanges(dirty);
 
-  const set = (name: string, value: string) => setValues((current) => ({ ...current, [name]: value }));
+  const set = (name: string, value: string) => {
+    setValues((current) => ({ ...current, [name]: value }));
+    setDirty(true);
+  };
   const courseHref = '/mes-cours';
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    const unanswered = data.fields.filter((field) => field.kind === 'rating' && !answered.has(field.name));
+    if (unanswered.length > 0) {
+      setError('Répondez à chaque question avant d’envoyer votre appréciation.');
+      const first = unanswered[0];
+      if (first?.kind === 'rating') document.getElementById(first.id)?.focus();
+      return;
+    }
     setPending(true);
     setError(undefined);
     try {
       const result = await submitAma(data.action, buildBody(data, values));
+      setDirty(false);
       if (result.redirect) {
-        navigate(result.redirect);
+        navigate(result.redirect, { force: true });
         return;
       }
       await queryClient.invalidateQueries({ queryKey: ['page', location.href] });
@@ -259,7 +279,18 @@ function AmaForm({ data }: { data: AmaData }) {
           {data.fields.map((field) => {
             const value = values[field.name] ?? '';
             if (field.kind === 'rating') {
-              return <RatingField key={field.name} field={field} value={value} onChange={(next) => set(field.name, next)} />;
+              return (
+                <RatingField
+                  key={field.name}
+                  field={field}
+                  value={value}
+                  answered={answered.has(field.name)}
+                  onChange={(next) => {
+                    set(field.name, next);
+                    setAnswered((current) => new Set(current).add(field.name));
+                  }}
+                />
+              );
             }
             if (field.kind === 'comment') {
               return <CommentField key={field.name} field={field} value={value} onChange={(next) => set(field.name, next)} />;
@@ -280,7 +311,9 @@ function AmaForm({ data }: { data: AmaData }) {
 
       {error && (
         <Alert variant="destructive">
-          <AlertTitle>L’appréciation n’a pas pu être envoyée</AlertTitle>
+          <AlertTitle>
+            {error.startsWith('Répondez') ? 'Appréciation incomplète' : 'L’appréciation n’a pas pu être envoyée'}
+          </AlertTitle>
           <AlertDescription className="whitespace-pre-line">{error}</AlertDescription>
         </Alert>
       )}
@@ -307,7 +340,7 @@ export function AmaPage() {
 
   return (
     <>
-      <PageHeader title={title} description={course} />
+      <PageHeader title={title} description={course ? formatSubject(course) : undefined} />
       <AmaForm data={ama.data} />
     </>
   );

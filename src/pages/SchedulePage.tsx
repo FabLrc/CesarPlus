@@ -104,10 +104,16 @@ export function SchedulePage() {
   // ← / → : période précédente / suivante (hors saisie et fenêtres ouvertes).
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      if (event.defaultPrevented || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
       if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
       const target = event.target;
-      if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          target.closest('input, textarea, select, button, a, [role="button"], [role="slider"], [role="listbox"], [role="menu"]'))
+      ) {
+        return;
+      }
       if (document.querySelector('[role="dialog"], [role="menu"]')) return;
       const step = event.key === 'ArrowLeft' ? -1 : 1;
       setAnchor((current) => shiftPeriod(unit, current, step));
@@ -287,6 +293,40 @@ export function SchedulePage() {
   );
 }
 
+interface LessonPlacement {
+  column: number;
+  columns: number;
+}
+
+/** Colonnes côte à côte pour les séances qui se chevauchent (les groupes disjoints repartent à une colonne). */
+function overlapPlacements(lessons: Lesson[]): Map<string, LessonPlacement> {
+  const placements = new Map<string, LessonPlacement>();
+  const sorted = [...lessons].sort((a, b) => a.start - b.start || b.end - a.end);
+  let group: { lesson: Lesson; column: number }[] = [];
+  let ends: number[] = [];
+  let groupEnd = 0;
+
+  const flush = () => {
+    if (group.length === 0) return;
+    for (const entry of group) placements.set(entry.lesson.id, { column: entry.column, columns: ends.length });
+    group = [];
+    ends = [];
+    groupEnd = 0;
+  };
+
+  for (const lesson of sorted) {
+    if (group.length > 0 && lesson.start >= groupEnd) flush();
+    let column = ends.findIndex((end) => end <= lesson.start);
+    if (column === -1) column = ends.length;
+    ends[column] = lesson.end;
+    group.push({ lesson, column });
+    groupEnd = Math.max(groupEnd, lesson.end);
+  }
+  flush();
+
+  return placements;
+}
+
 function WeekGrid({
   weekStart,
   lessons,
@@ -308,6 +348,7 @@ function WeekGrid({
     const d = new Date(ms);
     return ((d.getHours() - firstHour) * 60 + d.getMinutes()) * (HOUR_PX / 60);
   };
+  const placements = overlapPlacements(lessons);
 
   return (
     <div className="overflow-x-auto">
@@ -359,6 +400,8 @@ function WeekGrid({
                   const { code, label } = splitSubject(lesson.subjectName);
                   const top = offset(lesson.start);
                   const height = Math.max(offset(lesson.end) - top, 28);
+                  const placement = placements.get(lesson.id) ?? { column: 0, columns: 1 };
+                  const width = 100 / placement.columns;
                   return (
                     <button
                       key={lesson.id}
@@ -367,12 +410,20 @@ function WeekGrid({
                       aria-label={`${formatDay(lesson.start)}, ${formatRange(lesson.start, lesson.end)} : ${label}${lesson.cancelled ? ' (annulé)' : ''}${isSignatureOpen(lesson, now) ? ' (à émarger)' : ''}`}
                       className={cn(
                         'reveal-item',
-                        'absolute inset-x-1 flex flex-col gap-0.5 overflow-hidden rounded-md border-l-[3px] px-2 py-1.5 text-left text-xs transition-colors focus-visible:-outline-offset-2',
+                        'absolute flex min-w-0 flex-col gap-0.5 overflow-hidden rounded-md border-l-[3px] px-2 py-1.5 text-left text-xs transition-colors focus-visible:-outline-offset-2',
                         color.event,
                         lesson.end < now && 'saturate-50',
                         lesson.cancelled && 'line-through opacity-70',
                       )}
-                      style={{ top: top + 1, height: height - 2, '--i': dayIndex } as CSSProperties}
+                      style={
+                        {
+                          top: top + 1,
+                          left: `calc(${placement.column * width}% + 4px)`,
+                          width: `calc(${width}% - 8px)`,
+                          height: height - 2,
+                          '--i': dayIndex,
+                        } as CSSProperties
+                      }
                     >
                       <span className={cn('font-mono text-[10px] font-medium', color.text)}>{code}</span>
                       <span className="line-clamp-3 leading-snug font-medium text-foreground">{label}</span>

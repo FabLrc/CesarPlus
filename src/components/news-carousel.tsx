@@ -1,8 +1,11 @@
+import { useQueries } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { loadPage } from '@/app/data';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { NewsItem } from '@/lib/parse/home';
+import { parseNews } from '@/lib/parse/support';
 import { cn } from '@/lib/utils';
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -14,6 +17,15 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 export function NewsCarousel({ items }: { items: NewsItem[] }) {
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
+  const titles = useQueries({
+    queries: items.map((item) => ({
+      queryKey: ['news-title', item.href],
+      queryFn: async () => parseNews(await loadPage(item.href)).title,
+      enabled: !item.external,
+      staleTime: 10 * 60_000,
+      retry: false,
+    })),
+  });
 
   const goTo = (target: number) => {
     const el = track.current;
@@ -54,32 +66,50 @@ export function NewsCarousel({ items }: { items: NewsItem[] }) {
           }}
           className="flex snap-x snap-mandatory overflow-x-auto rounded-lg [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          {items.map((item, i) => (
-            <a
-              key={item.href}
-              href={item.href}
-              target={item.external ? '_blank' : undefined}
-              rel={item.external ? 'noreferrer' : undefined}
-              role="group"
-              aria-roledescription="diapositive"
-              // César ne fournit pas de texte alternatif : l'image porte l'information, on la numérote au moins.
-              aria-label={`Actualité ${i + 1} sur ${items.length}${item.external ? ' (nouvel onglet)' : ''}`}
-              className="block w-full shrink-0 snap-center overflow-hidden rounded-lg border transition hover:opacity-90"
-            >
-              <img src={item.image} alt="" className="aspect-video w-full object-cover" loading="lazy" />
-            </a>
-          ))}
+          {items.map((item, i) => {
+            let title = titles[i]?.data;
+            if (!title && item.external) {
+              try {
+                title = new URL(item.href).hostname;
+              } catch {
+                // URL externe illisible : le libellé numéroté reste disponible.
+              }
+            }
+            const label = title ?? `Actualité ${i + 1} sur ${items.length}`;
+            return (
+              <a
+                key={item.href}
+                href={item.href}
+                target={item.external ? '_blank' : undefined}
+                rel={item.external ? 'noreferrer' : undefined}
+                role="group"
+                aria-roledescription="diapositive"
+                aria-label={`${label}${item.external ? ' (nouvel onglet)' : ''}`}
+                className="block w-full shrink-0 snap-center overflow-hidden rounded-lg border transition hover:opacity-90"
+              >
+                <img src={item.image} alt="" className="aspect-video w-full object-cover" loading="lazy" />
+              </a>
+            );
+          })}
         </div>
-        <div className="flex justify-center gap-1.5">
+        <div className="-mb-1 flex justify-center">
           {items.map((item, i) => (
             <button
               key={item.href}
               type="button"
               aria-label={`Aller à l’actualité ${i + 1}`}
-              aria-current={i === index}
+              aria-current={i === index ? 'true' : undefined}
               onClick={() => goTo(i)}
-              className={cn('size-2 rounded-full transition-colors', i === index ? 'bg-brand' : 'bg-muted-foreground/30 hover:bg-muted-foreground/60')}
-            />
+              className="group/dot flex size-6 items-center justify-center"
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  'size-2 rounded-full transition-colors',
+                  i === index ? 'bg-brand' : 'bg-muted-foreground/30 group-hover/dot:bg-muted-foreground/60',
+                )}
+              />
+            </button>
           ))}
         </div>
       </CardContent>

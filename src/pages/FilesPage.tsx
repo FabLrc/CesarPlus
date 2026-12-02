@@ -20,6 +20,7 @@ import {
   useFiles,
 } from '@/app/files-data';
 import { PageError, PageHeader, PageSkeleton } from '@/components/page';
+import { SectionTabs } from '@/components/section-tabs';
 import { StatusBadge } from '@/components/status-badge';
 import {
   AlertDialog,
@@ -147,6 +148,7 @@ function PersonalGroup({ group }: { group: PersonalFileGroup }) {
   const [pending, setPending] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState('');
+  const [replacement, setReplacement] = useState<File>();
   const accept = group.upload.extensions.map((extension) => `.${extension}`).join(',') || undefined;
 
   const send = async (file: File) => {
@@ -175,7 +177,11 @@ function PersonalGroup({ group }: { group: PersonalFileGroup }) {
 
   const choose = (event: FormEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0];
-    if (file) void send(file);
+    event.currentTarget.value = '';
+    if (file) {
+      if (group.file) setReplacement(file);
+      else void send(file);
+    }
   };
 
   const drop = (event: DragEvent<HTMLDivElement>) => {
@@ -183,7 +189,10 @@ function PersonalGroup({ group }: { group: PersonalFileGroup }) {
     setDragging(false);
     if (pending) return;
     const file = event.dataTransfer.files?.[0];
-    if (file) void send(file);
+    if (file) {
+      if (group.file) setReplacement(file);
+      else void send(file);
+    }
   };
 
   const remove = async () => {
@@ -288,6 +297,31 @@ function PersonalGroup({ group }: { group: PersonalFileGroup }) {
           <AlertTitle>Dépôt impossible</AlertTitle>
           <AlertDescription className="whitespace-pre-line">{error}</AlertDescription>
         </Alert>
+      )}
+
+      {replacement && (
+        <AlertDialog open onOpenChange={(open) => !open && setReplacement(undefined)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Remplacer « {group.title} » ?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Le fichier « {group.file?.name} » sera remplacé par « {replacement.name} ». Cette action est immédiate.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Annuler</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => {
+                  const file = replacement;
+                  setReplacement(undefined);
+                  void send(file);
+                }}
+              >
+                Remplacer
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       )}
     </div>
   );
@@ -437,23 +471,7 @@ export function FilesPage() {
     <>
       <PageHeader title="Mes fichiers" description="Vos documents, ceux de l’école et vos attestations officielles" />
 
-      {tabs.length > 0 && (
-        <nav aria-label="Sections du profil" className="inline-flex h-9 w-fit max-w-full items-center overflow-x-auto rounded-lg bg-muted p-[3px] text-muted-foreground">
-          {tabs.map((tab) => (
-            <a
-              key={tab.href}
-              href={tab.href}
-              aria-current={tab.active ? 'page' : undefined}
-              className={cn(
-                'inline-flex h-[calc(100%-1px)] items-center rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors hover:text-foreground',
-                tab.active && 'bg-background text-foreground shadow-sm dark:border dark:border-input dark:bg-input/30',
-              )}
-            >
-              {tab.label}
-            </a>
-          ))}
-        </nav>
-      )}
+      <SectionTabs tabs={tabs} label="Sections du profil" />
 
       <div className="reveal-list grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
         {sections.map((section) => (

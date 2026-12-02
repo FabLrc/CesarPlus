@@ -45,7 +45,7 @@ import type {
   CourseSubmission,
   CourseUpload,
 } from '@/lib/parse/course';
-import { capitalizeWords, plural } from '@/lib/format';
+import { capitalizeWords, formatSubject, plural } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 function countFiles(documents: CourseDocument[]): number {
@@ -106,7 +106,9 @@ function DocumentRow({
           >
             {expanded ? <ChevronDown className="size-4 shrink-0" /> : <ChevronRight className="size-4 shrink-0" />}
             {expanded ? <FolderOpen className="size-4 shrink-0 text-primary" /> : <Folder className="size-4 shrink-0 text-primary" />}
-            <span className="min-w-0 flex-1 truncate text-sm font-medium">{document.name}</span>
+            <span className="min-w-0 flex-1 truncate text-sm font-medium" title={document.name}>
+              {document.name}
+            </span>
             <span className="hidden text-xs text-muted-foreground sm:inline">{plural(countFiles(document.children), 'fichier')}</span>
           </button>
           <span className="hidden w-36 truncate text-xs text-muted-foreground lg:block">{capitalizeWords(document.owner)}</span>
@@ -138,7 +140,8 @@ function DocumentRow({
         href={previewHref(document)}
         target="_blank"
         rel="noopener noreferrer"
-        className="min-w-0 flex-1 truncate text-sm hover:text-primary hover:underline"
+        className="min-w-0 flex-1 text-sm break-words hover:text-primary hover:underline"
+        title={document.name}
       >
         {document.name}
       </a>
@@ -220,9 +223,15 @@ function HomeworkUpload({ upload, onUploaded }: { upload: CourseUpload; onUpload
         onDrop={drop}
       >
         <Upload className="mx-auto mb-2 size-5 text-muted-foreground" aria-hidden />
-        <label htmlFor={inputId} className="cursor-pointer text-sm font-medium text-primary hover:underline">
+        <Button
+          type="button"
+          variant="link"
+          size="sm"
+          className="h-auto p-0 text-sm"
+          onClick={() => document.getElementById(inputId)?.click()}
+        >
           Choisir des fichiers
-        </label>
+        </Button>
         <span className="text-sm text-muted-foreground"> ou les déposer ici</span>
         <input
           id={inputId}
@@ -230,6 +239,8 @@ function HomeworkUpload({ upload, onUploaded }: { upload: CourseUpload; onUpload
           multiple
           required
           disabled={pending}
+          tabIndex={-1}
+          aria-label="Choisir des fichiers à rendre"
           accept={upload.extensions.map((extension) => `.${extension}`).join(',')}
           className="sr-only"
           onChange={(event) => {
@@ -237,10 +248,15 @@ function HomeworkUpload({ upload, onUploaded }: { upload: CourseUpload; onUpload
             event.target.value = '';
           }}
         />
-        <p className="mt-2 text-xs break-words text-muted-foreground">
-          {upload.extensions.join(', ')}
-          {upload.maxSizeMb ? ` · ${upload.maxSizeMb} Mo maximum par fichier` : ''}
-        </p>
+        {upload.extensions.length > 0 && (
+          <details className="mt-2 text-xs text-muted-foreground">
+            <summary className="cursor-pointer">Formats acceptés ({upload.extensions.length})</summary>
+            <p className="mt-1 break-words">{upload.extensions.join(', ')}</p>
+          </details>
+        )}
+        {upload.maxSizeMb ? (
+          <p className="mt-1 text-xs text-muted-foreground">{upload.maxSizeMb} Mo maximum par fichier</p>
+        ) : null}
       </div>
 
       {files.length > 0 && (
@@ -333,7 +349,7 @@ function HomeworkCard({ homework, onChanged }: { homework: CourseHomework; onCha
   const submitted = homework.submissions.length > 0;
 
   return (
-    <Card className={cn('gap-0 overflow-hidden py-0', homework.open && 'border-emerald-500/50')}>
+    <Card className={cn('gap-0 overflow-hidden py-0', homework.open && 'border-amber-500/40')}>
       <button
         type="button"
         className="flex w-full items-start gap-3 p-4 text-left hover:bg-muted/30 sm:items-center sm:px-6"
@@ -490,12 +506,12 @@ export function CourseDetailPage() {
   return (
     <>
       <PageHeader
-        title={data.title}
+        title={formatSubject(data.title)}
         description={`${plural(documentsCount, 'document')} · ${plural(data.homework.length, 'devoir')}`}
         actions={
           <Button variant="outline" size="sm" asChild>
             <a href="/mes-cours">
-              <ArrowLeft /> Tous les cours
+              <ArrowLeft /> Mes cours
             </a>
           </Button>
         }
@@ -527,7 +543,9 @@ export function CourseDetailPage() {
           <CardTitle className="flex items-center gap-2">
             <FolderOpen className="size-5 text-primary" /> Documents de cours
           </CardTitle>
-          <CardDescription>{plural(documentsCount, 'fichier')} disponibles</CardDescription>
+          <CardDescription>
+            {plural(documentsCount, 'fichier')} {documentsCount > 1 ? 'disponibles' : 'disponible'}
+          </CardDescription>
           {selected.size > 0 && (
             <CardAction>
               <Button size="sm" variant="outline" disabled={downloading} onClick={downloadSelection}>

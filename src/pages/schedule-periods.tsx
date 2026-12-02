@@ -11,6 +11,7 @@ import {
   startOfMonth,
   startOfWeek,
 } from 'date-fns';
+import { type KeyboardEvent as ReactKeyboardEvent, useRef, useState } from 'react';
 import { formatDate, formatDay, formatHours, formatRange, formatTime, plural, splitSubject } from '@/lib/format';
 import type { Lesson } from '@/lib/parse/schedule';
 import { subjectColor } from '@/lib/subject-colors';
@@ -154,9 +155,31 @@ export function YearGrid({
     const list = byDay.get(key) ?? [];
     return { count: list.length, hours: list.reduce((sum, l) => sum + (l.end - l.start) / HOUR_MS, 0) };
   };
+  const firstDay = new Date(start.getFullYear(), start.getMonth(), 1).getTime();
+  const nextYearStart = new Date(start.getFullYear() + 1, start.getMonth(), 1).getTime();
+  const [activeKey, setActiveKey] = useState(() =>
+    now >= firstDay && now < nextYearStart ? startOfDay(now).getTime() : firstDay,
+  );
+  const gridRef = useRef<HTMLDivElement>(null);
+
+  const moveFocus = (event: ReactKeyboardEvent<HTMLButtonElement>, key: number) => {
+    const delta =
+      event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : event.key === 'ArrowUp' ? -7 : event.key === 'ArrowDown' ? 7 : 0;
+    if (delta === 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const next = new Date(key);
+    next.setDate(next.getDate() + delta);
+    const nextKey = startOfDay(next).getTime();
+    const button = gridRef.current?.querySelector<HTMLButtonElement>(`[data-day-key="${nextKey}"]`);
+    if (button) {
+      setActiveKey(nextKey);
+      button.focus();
+    }
+  };
 
   return (
-    <div className="flex flex-col gap-4 p-4">
+    <div ref={gridRef} className="flex flex-col gap-4 p-4">
       <div className="reveal-list grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 12 }, (_, offset) => {
           const first = new Date(start.getFullYear(), start.getMonth() + offset, 1);
@@ -199,6 +222,10 @@ export function YearGrid({
                     <button
                       key={key}
                       type="button"
+                      data-day-key={key}
+                      tabIndex={activeKey === key ? 0 : -1}
+                      onFocus={() => setActiveKey(key)}
+                      onKeyDown={(event) => moveFocus(event, key)}
                       onClick={() => onSelectDay(key)}
                       aria-label={label}
                       title={label}
@@ -218,13 +245,14 @@ export function YearGrid({
           );
         })}
       </div>
-      <div className="flex items-center justify-end gap-2 text-xs text-muted-foreground">
-        Moins d’heures
+      <div className="flex flex-wrap items-center justify-end gap-2 text-xs text-muted-foreground">
+        <span>Aucune séance</span>
         <span className="size-3.5 rounded-sm border" aria-hidden />
+        <span>Moins d’heures</span>
         {LEVELS.map((classes) => (
           <span key={classes} className={cn('size-3.5 rounded-sm', classes)} aria-hidden />
         ))}
-        Plus d’heures
+        <span>Plus d’heures</span>
       </div>
     </div>
   );
