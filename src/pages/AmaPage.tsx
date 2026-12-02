@@ -222,7 +222,9 @@ function AmaForm({ data }: { data: AmaData }) {
     if (unanswered.length > 0) {
       setError('Répondez à chaque question avant d’envoyer votre appréciation.');
       const first = unanswered[0];
-      if (first?.kind === 'rating') document.getElementById(first.id)?.focus();
+      if (first?.kind === 'rating') {
+        window.setTimeout(() => document.getElementById(first.id)?.focus(), 0);
+      }
       return;
     }
     setPending(true);

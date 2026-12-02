@@ -446,7 +446,9 @@ export function SignatureDialog() {
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Signez votre présence</DialogTitle>
-          <DialogDescription>Dessinez votre signature dans le cadre, puis cliquez sur « Enregistrer ».</DialogDescription>
+          <DialogDescription>
+            Dessinez votre signature ou saisissez votre nom, puis cliquez sur « Enregistrer ».
+          </DialogDescription>
         </DialogHeader>
 
         {page.isPending && (

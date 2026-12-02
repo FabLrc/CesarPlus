@@ -39,8 +39,10 @@ export function CoursesPage() {
 
   useEffect(() => {
     const next = courses.data?.pagination;
-    if (next && next.page === page) setPagination(next);
-  }, [courses.data, page]);
+    if (!next) return;
+    setPagination(next);
+    if (!courses.isPlaceholderData && next.page !== page) setPage(next.page);
+  }, [courses.data, courses.isPlaceholderData, page]);
 
   const progression = useMemo(() => {
     const map = new Map<string, Progression>();
@@ -90,7 +92,7 @@ export function CoursesPage() {
             aria-label="Rechercher une matière ou un formateur"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Matière ou formateur…"
+            placeholder={paginated ? 'Rechercher dans cette page…' : 'Matière ou formateur…'}
             className="pl-8"
           />
         </div>
@@ -136,7 +138,7 @@ export function CoursesPage() {
               <TableHead className="hidden md:table-cell">Formateurs</TableHead>
               <TableHead className="hidden w-56 lg:table-cell">Progression</TableHead>
               <TableHead className="hidden xl:table-cell">Prochaine séance</TableHead>
-              <TableHead className="pr-4 text-right">Statut AMA</TableHead>
+              <TableHead className="hidden pr-4 text-right sm:table-cell">Statut AMA</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody className="reveal-list">
@@ -182,6 +184,20 @@ export function CoursesPage() {
                         </span>
                       )}
                     </div>
+                    <div className="mt-2 sm:hidden">
+                      {row.ama.href ? (
+                        <Button size="sm" variant="secondary" className="h-7" asChild>
+                          <a href={row.ama.href}>
+                            <PenLine /> {row.ama.label}
+                            <span className="sr-only"> : {splitSubject(row.name).label}</span>
+                          </a>
+                        </Button>
+                      ) : (
+                        <span className="text-xs leading-tight text-muted-foreground">
+                          {row.ama.label || 'Aucun statut'}
+                        </span>
+                      )}
+                    </div>
                   </TableCell>
                   <TableCell className="hidden text-muted-foreground md:table-cell">
                     {row.teachers.length ? row.teachers.map(capitalizeWords).join(', ') : '—'}
@@ -215,7 +231,7 @@ export function CoursesPage() {
                       '—'
                     )}
                   </TableCell>
-                  <TableCell className="pr-4 text-right">
+                  <TableCell className="hidden pr-4 text-right sm:table-cell">
                     {row.ama.href ? (
                       <Button size="sm" variant="secondary" className="h-7" asChild>
                         <a href={row.ama.href}>

@@ -57,16 +57,30 @@ export function formatSubject(value: string): string {
   return [code, label].filter(Boolean).join(' ');
 }
 
+const LOWERCASE_WORDS: Record<string, true> = {
+  A: true, AU: true, AUX: true, CE: true, CET: true, CETTE: true, CES: true, DANS: true, DE: true,
+  DES: true, DU: true, ELLE: true, ELLES: true, EN: true, ET: true, IL: true, ILS: true, LA: true,
+  LE: true, LES: true, NOUS: true, ON: true, OU: true, PAR: true, POUR: true, QU: true, SUR: true,
+  UN: true, UNE: true, VOUS: true,
+};
+
 /** Garde les sigles (IA, ML, BDD, CI/CD…) et n'abaisse que les mots réellement en capitales. */
 function lowercaseSubjectWord(token: string): string {
+  const contraction = /^([A-Za-zÀ-ÿ]{1,4}')(.*)$/.exec(token);
+  if (contraction) {
+    return `${contraction[1]!.toLowerCase()}${lowercaseSubjectWord(contraction[2] ?? '')}`;
+  }
   const match = /^([^A-Z0-9]*)([A-Z0-9/&+#._-]+)(.*)$/.exec(token);
   if (!match) return token.toLowerCase();
   const [, prefix = '', core = '', suffix = ''] = match;
   const letters = core.replace(/[^A-Z]/g, '');
-  if (core.length <= 3 || /[/\d&+#._-]/.test(core) || !/[AEIOUY]/.test(letters)) {
-    return `${prefix}${core}${suffix}`;
+  if (
+    LOWERCASE_WORDS[core] === true ||
+    (core.length > 3 && /[AEIOUY]/.test(letters) && !/[/\d&+#._-]/.test(core))
+  ) {
+    return `${prefix}${core.toLowerCase()}${suffix}`;
   }
-  return `${prefix}${core.toLowerCase()}${suffix}`;
+  return `${prefix}${core}${suffix}`;
 }
 
 function capitalizeSentence(value: string): string {

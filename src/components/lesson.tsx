@@ -34,7 +34,7 @@ export function LessonBadges({ lesson, now }: { lesson: Lesson; now: number }) {
 export function SubjectTitle({ name, className }: { name: string; className?: string }) {
   const { code, label } = splitSubject(name);
   return (
-    <span className={cn('min-w-0', className)}>
+    <span className={cn('min-w-0', className)} title={[code, label].filter(Boolean).join(' ')}>
       {code && <span className="mr-1.5 font-mono text-xs text-muted-foreground">{code}</span>}
       <span>{label}</span>
     </span>

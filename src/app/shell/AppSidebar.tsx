@@ -35,7 +35,10 @@ export function AppSidebar() {
   const { isMobile, setOpenMobile } = useSidebar();
   const active = activeNavHref(pathname);
   // Liens du menu d'origine que César+ ne connaît pas encore : conservés dans « Autres ».
-  const extra = shell.nav.filter((link) => !NAV_ITEMS.some((item) => item.href === link.href));
+  const extra = shell.nav.filter(
+    (link) =>
+      link.href !== '/demandes-de-support/nouveau' && !NAV_ITEMS.some((item) => item.href === link.href),
+  );
   const closeOnMobile = () => isMobile && setOpenMobile(false);
 
   return (
