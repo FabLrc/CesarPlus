@@ -46,8 +46,10 @@ import {
 } from '@/components/ui/dialog';
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { Input } from '@/components/ui/input';
+import { SectionTabs } from '@/components/section-tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { formatPhone, initials, plural } from '@/lib/format';
+import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
+import { capitalizeWords, formatPhone, initials, plural } from '@/lib/format';
 import {
   formFields,
   type ProfileFieldKind,
@@ -56,7 +58,6 @@ import {
   type ProfileFormNode,
   type ProfileIdentity,
   type ProfilePageKind,
-  type ProfileTab,
   type WifiSecret,
 } from '@/lib/parse/profile';
 import { cn } from '@/lib/utils';
@@ -82,30 +83,6 @@ const SELECT_CLASS =
 
 const TEXTAREA_CLASS =
   'min-h-20 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30';
-
-function ProfileTabs({ tabs }: { tabs: ProfileTab[] }) {
-  if (tabs.length === 0) return null;
-  return (
-    <nav
-      aria-label="Sections du profil"
-      className="inline-flex h-9 w-fit max-w-full items-center overflow-x-auto rounded-lg bg-muted p-[3px] text-muted-foreground"
-    >
-      {tabs.map((tab) => (
-        <a
-          key={tab.href}
-          href={tab.href}
-          aria-current={tab.active ? 'page' : undefined}
-          className={cn(
-            'inline-flex h-[calc(100%-1px)] items-center rounded-md px-3 text-sm font-medium whitespace-nowrap transition-colors hover:text-foreground',
-            tab.active && 'bg-background text-foreground shadow-sm dark:border dark:border-input dark:bg-input/30',
-          )}
-        >
-          {tab.label}
-        </a>
-      ))}
-    </nav>
-  );
-}
 
 function initialValues(form: ProfileForm): Record<string, ProfileFormValue> {
   const values: Record<string, ProfileFormValue> = {};
@@ -366,6 +343,8 @@ function ProfileFormBody({ form, pathname }: { form: ProfileForm; pathname: stri
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   const [success, setSuccess] = useState<string>();
+  const [dirty, setDirty] = useState(false);
+  useUnsavedChanges(dirty);
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -375,6 +354,7 @@ function ProfileFormBody({ form, pathname }: { form: ProfileForm; pathname: stri
     try {
       const message = await submitProfileForm(form, values);
       setSuccess(message);
+      setDirty(false);
       toast.success(message);
       if (formFields(form).some((field) => field.kind === 'password')) {
         setValues((previous) => {
@@ -410,7 +390,10 @@ function ProfileFormBody({ form, pathname }: { form: ProfileForm; pathname: stri
           nodes={form.nodes}
           values={values}
           revealed={revealed}
-          onChange={(name, value) => setValues((previous) => ({ ...previous, [name]: value }))}
+          onChange={(name, value) => {
+            setValues((previous) => ({ ...previous, [name]: value }));
+            setDirty(true);
+          }}
           onReveal={(id) => setRevealed((previous) => ({ ...previous, [id]: !previous[id] }))}
         />
       </div>
@@ -824,7 +807,7 @@ function IdentityCard({ identity, onUploaded }: { identity: ProfileIdentity; onU
               if (file) setCropFile(file);
             }}
           />
-          <p className="max-w-full text-lg font-semibold break-words">{identity.name}</p>
+          <p className="max-w-full text-lg font-semibold break-words">{capitalizeWords(identity.name)}</p>
           <div className="flex w-full min-w-0 flex-col items-center gap-1.5 text-sm text-muted-foreground">
             {identity.email && (
               <a
@@ -872,7 +855,7 @@ export function ProfilePage() {
   return (
     <>
       <PageHeader title={data.title} description={DESCRIPTIONS[data.kind]} />
-      <ProfileTabs tabs={data.tabs} />
+      <SectionTabs tabs={data.tabs} label="Sections du profil" />
 
       {data.kind === 'profil' && (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">

@@ -1,7 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import {
   CalendarCheck2,
-  Check,
   Clock,
   FileUp,
   Info,
@@ -10,7 +9,7 @@ import {
   TriangleAlert,
   Upload,
 } from 'lucide-react';
-import { type FormEvent, useEffect, useId, useState } from 'react';
+import { type ChangeEvent, type FormEvent, useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ABSENCES_QUERY_KEY, submitAbsenceJustification, useAbsenceJustification } from '@/app/absence-data';
 import { useAbsences } from '@/app/data';
@@ -186,6 +185,32 @@ function JustificationDialog({ target, onClose }: { target: AbsenceJustification
   );
 }
 
+function SelectAllCheckbox({
+  checked,
+  indeterminate,
+  onChange,
+}: {
+  checked: boolean;
+  indeterminate: boolean;
+  onChange: (event: ChangeEvent<HTMLInputElement>) => void;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = indeterminate;
+  }, [indeterminate]);
+
+  return (
+    <input
+      ref={ref}
+      type="checkbox"
+      className="size-4 accent-primary"
+      checked={checked}
+      onChange={onChange}
+      aria-label="Sélectionner toutes les absences à justifier"
+    />
+  );
+}
+
 export function AbsencesPage() {
   const absences = useAbsences();
   const shell = useShell();
@@ -320,86 +345,153 @@ export function AbsencesPage() {
             </EmptyHeader>
           </Empty>
         ) : (
-          <Table>
-            <TableHeader className="bg-muted/50">
-              <TableRow>
-                <TableHead className="w-10 pl-4">
-                  {toJustify.length > 0 && (
-                    <input
-                      type="checkbox"
-                      className="size-4 accent-primary"
-                      checked={allSelected}
-                      onChange={(event) => {
-                        setSelected(
-                          event.target.checked ? new Set(toJustify.map((row) => row.id)) : new Set(),
-                        );
-                      }}
-                      aria-label="Sélectionner toutes les absences à justifier"
-                    />
-                  )}
-                </TableHead>
-                <TableHead>Séance</TableHead>
-                <TableHead>Nature</TableHead>
-                <TableHead>Durée</TableHead>
-                <TableHead className="hidden lg:table-cell">Matière</TableHead>
-                <TableHead>Justificatif</TableHead>
-                <TableHead className="pr-4 text-right">
-                  <span className="sr-only">Actions</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody className="reveal-list">
-              {rows.map((row) => {
-                const day = parseSlashDate(row.date);
-                return (
-                  <TableRow key={row.id}>
-                    <TableCell className="pl-4">
-                      {row.canJustify && (
-                        <input
-                          type="checkbox"
-                          className="size-4 accent-primary"
-                          checked={selected.has(row.id)}
-                          onChange={(event) => toggle(row.id, event.target.checked)}
-                          aria-label={`Sélectionner l’absence du ${day ? formatDateSmart(day, now, 'EEEE d MMMM') : row.date}`}
+          <>
+            <div className="lg:hidden">
+              {toJustify.length > 0 && (
+                <div className="flex items-center gap-2 border-b bg-muted/30 p-3 text-sm">
+                  <SelectAllCheckbox
+                    checked={allSelected}
+                    indeterminate={selectedRows.length > 0 && !allSelected}
+                    onChange={(event) =>
+                      setSelected(event.currentTarget.checked ? new Set(toJustify.map((row) => row.id)) : new Set())
+                    }
+                  />
+                  <span>Tout sélectionner</span>
+                  <span className="ml-auto text-xs text-muted-foreground">
+                    {selectedRows.length}/{toJustify.length}
+                  </span>
+                </div>
+              )}
+              <ul className="reveal-list divide-y">
+                {rows.map((row) => {
+                  const day = parseSlashDate(row.date);
+                  const dateLabel = day ? formatDateSmart(day, now, 'EEEE d MMMM') : row.date;
+                  return (
+                    <li
+                      key={row.id}
+                      className={cn('flex gap-3 p-3', selected.has(row.id) && 'bg-muted/50')}
+                    >
+                      <div className="pt-1">
+                        {row.canJustify && (
+                          <input
+                            type="checkbox"
+                            className="size-4 accent-primary"
+                            checked={selected.has(row.id)}
+                            onChange={(event) => toggle(row.id, event.currentTarget.checked)}
+                            aria-label={`Sélectionner l’absence du ${dateLabel}`}
+                          />
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <a href={row.href ?? '/mes-absences'} className="font-medium first-letter:uppercase hover:underline">
+                            {day ? formatDateSmart(day, now, 'EEE d MMM') : row.date}
+                          </a>
+                          <span className="text-xs text-muted-foreground tabular-nums">{normalizeRange(row.time)}</span>
+                          <span className="text-xs text-muted-foreground">·</span>
+                          <span className="text-xs text-muted-foreground tabular-nums">{formatDuration(row.duration)}</span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <StatusBadge tone="neutral">{row.nature}</StatusBadge>
+                          <StatusBadge tone={statusTone(row.status)}>{row.status}</StatusBadge>
+                        </div>
+                        <SubjectTitle name={row.subject} className="block text-sm" />
+                        {row.canJustify && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7"
+                            aria-label={`Justifier l’absence du ${dateLabel}, ${row.time}`}
+                            onClick={() => openForRows([row])}
+                          >
+                            <FileUp /> Justifier
+                          </Button>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            <div className="hidden lg:block">
+              <Table>
+                <TableHeader className="bg-muted/50">
+                  <TableRow>
+                    <TableHead className="w-10 pl-4">
+                      {toJustify.length > 0 && (
+                        <SelectAllCheckbox
+                          checked={allSelected}
+                          indeterminate={selectedRows.length > 0 && !allSelected}
+                          onChange={(event) =>
+                            setSelected(event.currentTarget.checked ? new Set(toJustify.map((row) => row.id)) : new Set())
+                          }
                         />
                       )}
-                    </TableCell>
-                    <TableCell>
-                      <a href={row.href ?? '/mes-absences'} className="inline-block font-medium first-letter:uppercase hover:underline">
-                        {day ? formatDateSmart(day, now, 'EEE d MMM') : row.date}
-                      </a>
-                      <div className="text-xs text-muted-foreground tabular-nums">{normalizeRange(row.time)}</div>
-                      <SubjectTitle name={row.subject} className="mt-1 block text-xs whitespace-normal lg:hidden" />
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge tone="neutral">{row.nature}</StatusBadge>
-                    </TableCell>
-                    <TableCell className="tabular-nums">{formatDuration(row.duration)}</TableCell>
-                    <TableCell className="hidden max-w-xs whitespace-normal lg:table-cell">
-                      <SubjectTitle name={row.subject} />
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge tone={statusTone(row.status)}>{row.status}</StatusBadge>
-                    </TableCell>
-                    <TableCell className="pr-4 text-right">
-                      {row.canJustify && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-7"
-                          aria-label={`Justifier l’absence du ${day ? formatDateSmart(day, now, 'EEEE d MMMM') : row.date}, ${row.time}`}
-                          onClick={() => openForRows([row])}
-                        >
-                          <FileUp /> <span className="hidden lg:inline">Justifier</span>
-                          {selected.has(row.id) && <Check className="size-3 lg:hidden" aria-hidden />}
-                        </Button>
-                      )}
-                    </TableCell>
+                    </TableHead>
+                    <TableHead>Séance</TableHead>
+                    <TableHead>Nature</TableHead>
+                    <TableHead>Durée</TableHead>
+                    <TableHead className="hidden lg:table-cell">Matière</TableHead>
+                    <TableHead>Justificatif</TableHead>
+                    <TableHead className="pr-4 text-right">
+                      <span className="sr-only">Actions</span>
+                    </TableHead>
                   </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+                </TableHeader>
+                <TableBody className="reveal-list">
+                  {rows.map((row) => {
+                    const day = parseSlashDate(row.date);
+                    return (
+                      <TableRow key={row.id} data-state={selected.has(row.id) ? 'selected' : undefined}>
+                        <TableCell className="pl-4">
+                          {row.canJustify && (
+                            <input
+                              type="checkbox"
+                              className="size-4 accent-primary"
+                              checked={selected.has(row.id)}
+                              onChange={(event) => toggle(row.id, event.target.checked)}
+                              aria-label={`Sélectionner l’absence du ${day ? formatDateSmart(day, now, 'EEEE d MMMM') : row.date}`}
+                            />
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <a href={row.href ?? '/mes-absences'} className="inline-block font-medium first-letter:uppercase hover:underline">
+                            {day ? formatDateSmart(day, now, 'EEE d MMM') : row.date}
+                          </a>
+                          <div className="text-xs text-muted-foreground tabular-nums">{normalizeRange(row.time)}</div>
+                          <SubjectTitle name={row.subject} className="mt-1 block text-xs whitespace-normal lg:hidden" />
+                        </TableCell>
+                        <TableCell>
+                          <StatusBadge tone="neutral">{row.nature}</StatusBadge>
+                        </TableCell>
+                        <TableCell className="tabular-nums">{formatDuration(row.duration)}</TableCell>
+                        <TableCell className="hidden max-w-xs whitespace-normal lg:table-cell">
+                          <SubjectTitle name={row.subject} />
+                        </TableCell>
+                        <TableCell>
+                          <StatusBadge tone={statusTone(row.status)}>{row.status}</StatusBadge>
+                        </TableCell>
+                        <TableCell className="pr-4 text-right">
+                          {row.canJustify && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-7"
+                              aria-label={`Justifier l’absence du ${day ? formatDateSmart(day, now, 'EEEE d MMMM') : row.date}, ${row.time}`}
+                              onClick={() => openForRows([row])}
+                            >
+                              <FileUp /> <span>Justifier</span>
+                            </Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          </>
         )}
       </Card>
 
