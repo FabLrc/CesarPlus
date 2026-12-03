@@ -50,6 +50,28 @@ export function siteFetch(path: string, init?: RequestInit): Promise<Response> {
   return typeof globalThis.content?.fetch === 'function' ? globalThis.content.fetch(url, init) : fetch(url, init);
 }
 
+/**
+ * Messages lisibles d'une réponse JSON de dépôt. Une erreur Symfony brute
+ * (`{type, title, status, detail}`) ne livre que son `detail` : l'URL RFC et le titre générique n'aident pas.
+ */
+export function payloadMessages(payload: unknown, messages: string[] = []): string[] {
+  if (typeof payload === 'string') messages.push(payload);
+  else if (Array.isArray(payload)) payload.forEach((entry) => payloadMessages(entry, messages));
+  else if (payload && typeof payload === 'object') {
+    const record = payload as Record<string, unknown>;
+    if (typeof record.type === 'string' && typeof record.detail === 'string') {
+      messages.push(record.detail);
+      return messages;
+    }
+    if (typeof record.message === 'string') messages.push(record.message);
+    if (typeof record.error === 'string') messages.push(record.error);
+    for (const [key, value] of Object.entries(record)) {
+      if (key !== 'message' && key !== 'error') payloadMessages(value, messages);
+    }
+  }
+  return messages;
+}
+
 export async function loadPage(href: string): Promise<Document> {
   if (initial?.href === href) {
     const { doc } = initial;

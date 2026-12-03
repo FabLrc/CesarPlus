@@ -10,6 +10,9 @@ export interface FileUpload {
   typologyReference: string;
   fileUser?: string;
   fileOwner?: string;
+  /** `data-file-id-to-replace` / `data-event-lesson-schedule` de l'input : le contrôleur de César les relaie tels quels. */
+  fileToReplace?: string;
+  eventLessonSchedule?: string;
   extensions: string[];
   maxSizeMb?: number;
 }
@@ -128,6 +131,8 @@ function parsePersonalGroup(h3: Element, group: Element): PersonalFileGroup | un
       typologyReference: attr(input, 'data-typology-reference') ?? '',
       fileUser: attr(input, 'data-file-user'),
       fileOwner: attr(input, 'data-file-owner'),
+      fileToReplace: attr(input, 'data-file-id-to-replace'),
+      eventLessonSchedule: attr(input, 'data-event-lesson-schedule'),
       ...uploadConstraints(group),
     },
   };

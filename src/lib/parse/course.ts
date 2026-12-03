@@ -1,4 +1,4 @@
-import { attr, clean, ParseError, text } from './dom';
+import { attr, clean, formFields, ParseError, text } from './dom';
 
 export interface CourseFile {
   kind: 'file';
@@ -131,10 +131,7 @@ function parseUpload(form: Element | null): CourseUpload | undefined {
   return {
     action: attr(form, 'action') ?? '',
     fileField: attr(form.querySelector('input[type="file"][name]'), 'name') ?? 'multiple_upload_files[file][]',
-    fields: [...form.querySelectorAll('input[type="hidden"][name]')].map((input) => ({
-      name: input.getAttribute('name') ?? '',
-      value: input.getAttribute('value') ?? '',
-    })),
+    fields: formFields(form),
     extensions: extensions?.split(',').map((extension) => extension.trim().toLowerCase()).filter(Boolean) ?? [],
     maxSizeMb: maxSize ? Number(maxSize) : undefined,
   };

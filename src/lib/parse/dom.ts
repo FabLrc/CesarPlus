@@ -65,6 +65,32 @@ export function parseJsonAttr<T>(el: Element | null | undefined, name: string): 
   }
 }
 
+/**
+ * Champs que le navigateur enverrait pour ce formulaire (équivalent de `new FormData(form)`),
+ * hors fichiers : les fichiers sont ajoutés par l'appelant.
+ */
+export function formFields(form: Element): { name: string; value: string }[] {
+  const fields: { name: string; value: string }[] = [];
+  for (const control of form.querySelectorAll('input[name], select[name], textarea[name]')) {
+    const name = control.getAttribute('name');
+    if (!name || control.hasAttribute('disabled')) continue;
+    if (control.tagName === 'SELECT') {
+      const options = [...control.querySelectorAll('option')];
+      const selected = options.filter((option) => option.hasAttribute('selected'));
+      const chosen = selected.length > 0 ? selected : control.hasAttribute('multiple') ? [] : options.slice(0, 1);
+      for (const option of chosen) fields.push({ name, value: option.getAttribute('value') ?? option.textContent ?? '' });
+    } else if (control.tagName === 'TEXTAREA') {
+      fields.push({ name, value: control.textContent ?? '' });
+    } else {
+      const type = (control.getAttribute('type') ?? 'text').toLowerCase();
+      if (['file', 'submit', 'button', 'image', 'reset'].includes(type)) continue;
+      if ((type === 'checkbox' || type === 'radio') && !control.hasAttribute('checked')) continue;
+      fields.push({ name, value: control.getAttribute('value') ?? (type === 'checkbox' || type === 'radio' ? 'on' : '') });
+    }
+  }
+  return fields;
+}
+
 export function pageTitle(doc: Document): string {
   return text(doc.querySelector('main .pagetitle h1')) || clean(doc.title.replace(/^Cesar\s*:\s*/i, ''));
 }

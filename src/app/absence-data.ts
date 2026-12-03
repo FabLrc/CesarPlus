@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { loadPage, SessionExpiredError, siteFetch } from '@/app/data';
+import { loadPage, payloadMessages, SessionExpiredError, siteFetch } from '@/app/data';
 import {
   ABSENCE_JUSTIFICATION_PATHS,
   type AbsenceJustificationForm,
@@ -47,20 +47,6 @@ function mutationError(response: Response, doc?: Document): Error {
   );
 }
 
-function payloadMessages(payload: unknown, messages: string[] = []): string[] {
-  if (typeof payload === 'string') messages.push(payload);
-  else if (Array.isArray(payload)) payload.forEach((entry) => payloadMessages(entry, messages));
-  else if (payload && typeof payload === 'object') {
-    const record = payload as Record<string, unknown>;
-    if (typeof record.message === 'string') messages.push(record.message);
-    if (typeof record.error === 'string') messages.push(record.error);
-    for (const [key, value] of Object.entries(record)) {
-      if (key !== 'message' && key !== 'error') payloadMessages(value, messages);
-    }
-  }
-  return messages;
-}
-
 async function readSubmission(response: Response, fallback: string): Promise<string> {
   if (new URL(response.url).pathname.startsWith('/connexion')) {
     location.assign(`/connexion?referer=${encodeURIComponent(location.pathname)}`);
@@ -93,13 +79,12 @@ export async function submitAbsenceJustification(form: AbsenceJustificationForm,
   for (const field of form.fields) body.append(field.name, field.value);
   body.append(form.fileField, file, file.name);
 
-  const response = await siteFetch(form.action, {
+  // Même requête que le contrôleur `submit-confirm` de César : route régénérée avec `absences[]`,
+  // en-tête `X-PepalJS-Header`, sans `Accept` ni `X-Requested-With`.
+  const response = await siteFetch(form.url, {
     method: 'POST',
     credentials: 'same-origin',
-    headers: {
-      Accept: 'application/json, text/html;q=0.9',
-      'X-Requested-With': 'XMLHttpRequest',
-    },
+    headers: { 'X-PepalJS-Header': 'POST' },
     body,
   });
   return readSubmission(response, 'Justificatif envoyé.');

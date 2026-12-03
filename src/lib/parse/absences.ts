@@ -1,4 +1,4 @@
-import { attr, ParseError, parseJsonAttr, text } from './dom';
+import { attr, formFields, ParseError, parseJsonAttr, text } from './dom';
 
 /**
  * César nomme ses routes dans les formulaires `submit-confirm` au lieu d'écrire l'URL.
@@ -40,10 +40,11 @@ export interface AbsenceJustification {
 
 export interface AbsenceJustificationForm {
   title: string;
-  /** URL réellement interrogée en GET (route + absences[]). */
+  /**
+   * Route de dépôt avec `absences[]` : César la régénère à la validation (méthode POST) et ignore
+   * l'attribut `action` du formulaire, qui ne porte pas les absences.
+   */
   url: string;
-  /** Cible du POST : l'URL du formulaire, ou celle de la modale quand `action` est vide. */
-  action: string;
   fileField: string;
   fields: { name: string; value: string }[];
   extensions: string[];
@@ -149,7 +150,6 @@ export function parseJustificationForm(doc: Document, url: string): AbsenceJusti
   const extensions = /Extensions autorisées\s*:\s*(.*?)\s*(?:<br|Taille maximale|$)/i.exec(help)?.[1];
   const maxSize = /Taille maximale autorisée\s*:\s*(\d+)M/i.exec(help)?.[1];
 
-  const action = attr(form, 'action');
   const table = doc.querySelector('table[data-absence-ids]');
   const absences = [...(table?.querySelectorAll('tbody tr') ?? [])].map((row) => {
     const cells = [...row.querySelectorAll(':scope > td')];
@@ -168,12 +168,8 @@ export function parseJustificationForm(doc: Document, url: string): AbsenceJusti
   return {
     title: text(doc.querySelector('.swal2-title')) || attr(form, 'name') || 'Ajouter un justificatif',
     url,
-    action: action ? new URL(action, url).href : url,
     fileField,
-    fields: [...form.querySelectorAll('input[type="hidden"][name]')].map((input) => ({
-      name: input.getAttribute('name') ?? '',
-      value: input.getAttribute('value') ?? '',
-    })),
+    fields: formFields(form),
     extensions: extensions?.split(',').map((extension) => extension.trim().toLowerCase()).filter(Boolean) ?? [],
     maxSizeMb: maxSize ? Number(maxSize) : undefined,
     absences,

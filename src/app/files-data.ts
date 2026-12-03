@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { loadPage, SessionExpiredError, siteFetch } from '@/app/data';
+import { loadPage, payloadMessages, SessionExpiredError, siteFetch } from '@/app/data';
 import {
   type LiveComponent,
   type LiveDialog,
@@ -14,20 +14,6 @@ export function useFiles() {
     queryKey: FILES_QUERY_KEY,
     queryFn: async () => parseFiles(await loadPage('/profil/fichiers')),
   });
-}
-
-function payloadMessages(payload: unknown, messages: string[] = []): string[] {
-  if (typeof payload === 'string') messages.push(payload);
-  else if (Array.isArray(payload)) payload.forEach((entry) => payloadMessages(entry, messages));
-  else if (payload && typeof payload === 'object') {
-    const record = payload as Record<string, unknown>;
-    if (typeof record.message === 'string') messages.push(record.message);
-    if (typeof record.error === 'string') messages.push(record.error);
-    for (const [key, value] of Object.entries(record)) {
-      if (key !== 'message' && key !== 'error') payloadMessages(value, messages);
-    }
-  }
-  return messages;
 }
 
 function sessionExpired(response: Response): boolean {
@@ -69,9 +55,11 @@ export async function uploadPersonalFile(group: PersonalFileGroup, file: File): 
   const body = new FormData();
   body.append('file', file, file.name);
   body.append('fileTypologyReference', group.upload.typologyReference);
-  if (group.file?.id) body.append('fileToReplace', group.file.id);
+  const fileToReplace = group.upload.fileToReplace ?? group.file?.id;
+  if (fileToReplace) body.append('fileToReplace', fileToReplace);
   if (group.upload.fileUser) body.append('fileUser', group.upload.fileUser);
   if (group.upload.fileOwner) body.append('fileOwner', group.upload.fileOwner);
+  if (group.upload.eventLessonSchedule) body.append('eventLessonSchedule', group.upload.eventLessonSchedule);
 
   const response = await siteFetch(group.upload.action, {
     method: 'POST',
