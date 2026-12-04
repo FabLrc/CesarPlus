@@ -237,7 +237,6 @@ function HomeworkUpload({ upload, onUploaded }: { upload: CourseUpload; onUpload
           id={inputId}
           type="file"
           multiple
-          required
           disabled={pending}
           tabIndex={-1}
           aria-label="Choisir des fichiers à rendre"
