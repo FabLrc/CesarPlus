@@ -1,5 +1,5 @@
 import { keepPreviousData, QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
-import { withBase, withoutBase } from './base';
+import { isLoginPath, redirectToLogin, withBase, withoutBase } from './base';
 import { parseAbsences } from '@/lib/parse/absences';
 import { parseCourse, type CourseUpload } from '@/lib/parse/course';
 import { parseCourses, type CoursesPagination } from '@/lib/parse/courses';
@@ -51,11 +51,10 @@ export function siteFetch(path: string, init?: RequestInit): Promise<Response> {
   return typeof globalThis.content?.fetch === 'function' ? globalThis.content.fetch(url, init) : fetch(url, init);
 }
 
-/** Session César perdue : on renvoie vers la connexion, sous le préfixe d'hébergement s'il y en a un. */
-function sessionExpired(response: Response): boolean {
-  if (!withoutBase(new URL(response.url).pathname).startsWith('/connexion')) return false;
-  const referer = withoutBase(location.pathname) + location.search;
-  location.assign(`${withBase('/connexion')}?referer=${encodeURIComponent(referer)}`);
+/** Réponse de la page de connexion : la session est perdue, on y renvoie (l'appelant interrompt son traitement). */
+export function sessionExpired(response: Response): boolean {
+  if (!isLoginPath(new URL(response.url, location.href).pathname)) return false;
+  redirectToLogin();
   return true;
 }
 

@@ -1,6 +1,6 @@
 import { isSameDay } from 'date-fns';
 import { Button } from '@/components/ui/button';
-import { capitalizeWords, formatDate, formatHours, formatRange, splitSubject } from '@/lib/format';
+import { capitalizeWords, formatDate, formatHours, formatRange, formatTime, splitSubject } from '@/lib/format';
 import { isSignatureOpen, type Lesson } from '@/lib/parse/schedule';
 import { SignatureButton } from './signature-dialog';
 
@@ -21,34 +21,55 @@ function untilLabel(ms: number): string {
 /**
  * Bandeau d'accueil de la peau « Douce » : le cours en cours ou le suivant, son émargement s'il est ouvert.
  * Remplace le bloc de synthèse « Prochain cours » de la peau classique.
+ * `empty` : titre quand aucune séance n'est connue (aucun cours, chargement, erreur).
  */
-export function NextBanner({ lesson, now, onSelect }: { lesson?: Lesson; now: number; onSelect: (lesson: Lesson) => void }) {
+export function NextBanner({
+  lesson,
+  now,
+  empty,
+  onSelect,
+}: {
+  lesson?: Lesson;
+  now: number;
+  empty: string;
+  onSelect: (lesson: Lesson) => void;
+}) {
   if (!lesson) {
     return (
-      <section className={BANNER}>
-        <h2 className="text-2xl font-semibold sm:text-3xl">Aucun cours prévu</h2>
-        <p className="mt-1 text-white/90">Rien à l’emploi du temps pour l’instant.</p>
+      <section aria-label="Prochain cours" className={BANNER}>
+        <h2 className="text-2xl font-semibold sm:text-3xl">{empty}</h2>
       </section>
     );
   }
 
   const ongoing = lesson.start <= now;
+  // Séance terminée dont la fenêtre d'émargement est encore ouverte (le formateur peut la relancer).
+  const ended = lesson.end <= now;
   const signing = isSignatureOpen(lesson, now);
   const { code, label } = splitSubject(lesson.subjectName);
   const where = [lesson.rooms[0]?.split(' · ')[0], lesson.teachers.map(capitalizeWords).join(', ')].filter(Boolean);
   const progress = Math.min(100, Math.max(0, Math.round(((now - lesson.start) / (lesson.end - lesson.start)) * 100)));
-  const kicker = ongoing ? 'En cours' : isSameDay(lesson.start, now) ? 'Prochain cours' : `Prochain cours · ${formatDate(lesson.start, 'EEEE d MMMM')}`;
+  const kicker = ended
+    ? 'À émarger'
+    : ongoing
+      ? 'En cours'
+      : isSameDay(lesson.start, now)
+        ? 'Prochain cours'
+        : `Prochain cours · ${formatDate(lesson.start, 'EEEE d MMMM')}`;
+  const pill = ended
+    ? `jusqu’à ${formatTime(lesson.signatureDeadline ?? lesson.end)}`
+    : ongoing
+      ? `reste ${untilLabel(lesson.end - now)}`
+      : `dans ${untilLabel(lesson.start - now)}`;
 
   return (
-    <section aria-label={ongoing ? 'Cours en cours' : 'Prochain cours'} className={BANNER}>
+    <section aria-label={kicker} className={BANNER}>
       <div className="flex flex-wrap items-center gap-2">
         <p className="text-sm font-medium text-white/90 first-letter:uppercase">{kicker}</p>
-        <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-sm font-semibold tabular-nums">
-          {ongoing ? `reste ${untilLabel(lesson.end - now)}` : `dans ${untilLabel(lesson.start - now)}`}
-        </span>
+        <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-sm font-semibold tabular-nums">{pill}</span>
       </div>
       <h2 className="mt-2 max-w-2xl text-2xl leading-tight font-semibold sm:text-3xl">
-        {code && <span className="mr-2 font-mono text-base font-medium text-white/80">{code}</span>}
+        {code && <span className="mr-2 font-mono text-base font-medium text-white/90">{code}</span>}
         {label}
       </h2>
       <p className="mt-2 text-white/90 tabular-nums">{[formatRange(lesson.start, lesson.end), ...where].join(' · ')}</p>
@@ -63,7 +84,7 @@ export function NextBanner({ lesson, now, onSelect }: { lesson?: Lesson; now: nu
           Voir la séance
         </Button>
       </div>
-      {ongoing && (
+      {ongoing && !ended && (
         <div
           role="progressbar"
           aria-label="Avancement de la séance"

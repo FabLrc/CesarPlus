@@ -20,8 +20,10 @@ export function formatDate(ms: number | Date, pattern: string): string {
 
 /** 3.5 → « 3 h 30 », 7 → « 7 h ». */
 export function formatHours(hours: number): string {
-  const whole = Math.floor(hours);
-  const minutes = Math.round((hours - whole) * 60);
+  // Arrondi sur le total de minutes : 7,99 h → « 8 h » et non « 7 h 60 ».
+  const total = Math.round(hours * 60);
+  const whole = Math.floor(total / 60);
+  const minutes = total % 60;
   return minutes ? `${whole} h ${String(minutes).padStart(2, '0')}` : `${whole} h`;
 }
 

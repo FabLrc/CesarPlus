@@ -20,3 +20,14 @@ export function withoutBase(pathname: string): string {
       : pathname;
   return path.replace(/\/+$/, '') || '/';
 }
+
+/** Le chemin (sans préfixe d'hébergement) est celui de la page de connexion de César. */
+export function isLoginPath(pathname: string): boolean {
+  return withoutBase(pathname).startsWith('/connexion');
+}
+
+/** Session César perdue : connexion, puis retour à la page courante. */
+export function redirectToLogin(): void {
+  const referer = withoutBase(location.pathname) + location.search;
+  location.assign(`${withBase('/connexion')}?referer=${encodeURIComponent(referer)}`);
+}

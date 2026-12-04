@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { withBase, withoutBase } from '@/app/base';
-import { loadPage, payloadMessages, SessionExpiredError, siteFetch } from '@/app/data';
+import { withoutBase } from '@/app/base';
+import { loadPage, payloadMessages, SessionExpiredError, sessionExpired, siteFetch } from '@/app/data';
 import {
   type LiveComponent,
   type LiveDialog,
@@ -15,12 +15,6 @@ export function useFiles() {
     queryKey: FILES_QUERY_KEY,
     queryFn: async () => parseFiles(await loadPage('/profil/fichiers')),
   });
-}
-
-function sessionExpired(response: Response): boolean {
-  if (!withoutBase(new URL(response.url).pathname).startsWith('/connexion')) return false;
-  location.assign(`${withBase('/connexion')}?referer=${encodeURIComponent(withoutBase(location.pathname) + location.search)}`);
-  return true;
 }
 
 async function readMutation(response: Response, fallback: string): Promise<string> {

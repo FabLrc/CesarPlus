@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { withBase, withoutBase } from './base';
-import { loadPage, SessionExpiredError, siteFetch } from './data';
+import { withoutBase } from './base';
+import { loadPage, SessionExpiredError, sessionExpired, siteFetch } from './data';
 import { clean } from '@/lib/parse/dom';
 import {
   type NewsData,
@@ -98,10 +98,7 @@ export async function submitSupportRequest(form: SupportFormData, draft: Support
   });
 
   const finalUrl = new URL(response.url, location.href);
-  if (withoutBase(finalUrl.pathname).startsWith('/connexion')) {
-    location.assign(`${withBase('/connexion')}?referer=${encodeURIComponent(withoutBase(location.pathname) + location.search)}`);
-    throw new SessionExpiredError();
-  }
+  if (sessionExpired(response)) throw new SessionExpiredError();
 
   const html = await response.text();
   const result = new DOMParser().parseFromString(html, 'text/html');

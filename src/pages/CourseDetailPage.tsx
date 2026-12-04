@@ -19,8 +19,7 @@ import {
 } from 'lucide-react';
 import { type DragEvent, type FormEvent, useId, useState } from 'react';
 import { toast } from 'sonner';
-import { withBase, withoutBase } from '@/app/base';
-import { deleteCourseSubmission, siteFetch, submitCourseHomework, useCourse } from '@/app/data';
+import { deleteCourseSubmission, sessionExpired, siteFetch, submitCourseHomework, useCourse } from '@/app/data';
 import { useLocation } from '@/app/router';
 import { PageError, PageHeader, PageSkeleton } from '@/components/page';
 import { StatusBadge } from '@/components/status-badge';
@@ -481,10 +480,7 @@ export function CourseDetailPage() {
           refererRoute: 'pepal_core_my_course_show',
         }),
       });
-      if (withoutBase(new URL(response.url).pathname).startsWith('/connexion')) {
-        window.location.assign(`${withBase('/connexion')}?referer=${encodeURIComponent(location.href)}`);
-        return;
-      }
+      if (sessionExpired(response)) return;
       if (!response.ok) throw new Error(`César a refusé le téléchargement (${response.status}).`);
       const url = URL.createObjectURL(await response.blob());
       const anchor = document.createElement('a');

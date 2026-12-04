@@ -1,4 +1,4 @@
-import { BookOpen, CalendarArrowDown, LogOut, Monitor, Moon, PanelTop, Sun, Undo2 } from 'lucide-react';
+import { BookOpen, CalendarArrowDown, LogOut, Monitor, Moon, Palette, PanelTop, Sun, Undo2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { withBase } from '@/app/base';
@@ -19,6 +19,7 @@ import { queryClient, scheduleQuery, useCourses } from '../data';
 import { navigate, useLocation } from '../router';
 import { NAV_ITEMS } from '../routes';
 import { setDisabled } from '../runtime';
+import { type Skin, SKINS, useSkin } from '../skin';
 import { useTheme } from '../theme';
 
 const OPEN_EVENT = 'cesar-plus:command';
@@ -48,6 +49,7 @@ function isTyping(target: EventTarget | null): boolean {
 export function CommandMenu() {
   const [open, setOpen] = useState(false);
   const { setTheme } = useTheme();
+  const { setSkin } = useSkin();
   const location = useLocation();
   const courses = useCourses(1, undefined, open);
 
@@ -138,6 +140,11 @@ export function CommandMenu() {
           <CommandItem value="theme systeme" onSelect={() => run(() => setTheme('system'))}>
             <Monitor /> Thème du système
           </CommandItem>
+          {(Object.keys(SKINS) as Skin[]).map((key) => (
+            <CommandItem key={key} value={`apparence ${SKINS[key].label}`} onSelect={() => run(() => setSkin(key))}>
+              <Palette /> Apparence {SKINS[key].label.toLowerCase()}
+            </CommandItem>
+          ))}
           <CommandItem
             value="ouvrir cette page interface origine classique"
             onSelect={() => run(() => navigate(location.href, { classic: true }))}

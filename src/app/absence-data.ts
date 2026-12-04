@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { withBase, withoutBase } from '@/app/base';
-import { loadPage, payloadMessages, SessionExpiredError, siteFetch } from '@/app/data';
+import { loadPage, payloadMessages, SessionExpiredError, sessionExpired, siteFetch } from '@/app/data';
 import {
   ABSENCE_JUSTIFICATION_PATHS,
   type AbsenceJustificationForm,
@@ -49,10 +48,7 @@ function mutationError(response: Response, doc?: Document): Error {
 }
 
 async function readSubmission(response: Response, fallback: string): Promise<string> {
-  if (withoutBase(new URL(response.url).pathname).startsWith('/connexion')) {
-    location.assign(`${withBase('/connexion')}?referer=${encodeURIComponent(withoutBase(location.pathname) + location.search)}`);
-    throw new SessionExpiredError();
-  }
+  if (sessionExpired(response)) throw new SessionExpiredError();
 
   const contentType = response.headers.get('content-type') ?? '';
   if (contentType.includes('json')) {

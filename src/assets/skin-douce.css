@@ -26,7 +26,7 @@ html[data-skin='douce'] {
   --accent-foreground: oklch(0.32 0.1 262);
   --destructive: oklch(0.55 0.22 20);
   --border: oklch(0.915 0.014 255);
-  --input: oklch(0.89 0.018 255);
+  --input: oklch(0.84 0.02 258);
   --ring: oklch(0.62 0.17 262);
   --brand: var(--primary);
   --brand-foreground: var(--primary-foreground);
@@ -45,10 +45,10 @@ html[data-skin='douce'] {
   --sidebar-ring: var(--ring);
 
   /* Statuts : texte et teinte de la pastille (voir `[data-tone]`). */
-  --tone-success: oklch(0.5 0.13 160);
-  --tone-warning: oklch(0.52 0.13 70);
-  --tone-danger: oklch(0.52 0.2 20);
-  --tone-info: oklch(0.5 0.14 235);
+  --tone-success: oklch(0.44 0.13 160);
+  --tone-warning: oklch(0.47 0.12 70);
+  --tone-danger: oklch(0.5 0.2 20);
+  --tone-info: oklch(0.45 0.14 235);
 
   /* Matières : huit teintes pastel, sans violet (voir `subject-colors.ts`). */
   --subject-1: oklch(0.58 0.17 255);
@@ -59,6 +59,14 @@ html[data-skin='douce'] {
   --subject-6: oklch(0.67 0.17 48);
   --subject-7: oklch(0.58 0.11 185);
   --subject-8: oklch(0.68 0.16 125);
+  --subject-1-text: color-mix(in oklch, var(--subject-1) 55%, var(--foreground));
+  --subject-2-text: color-mix(in oklch, var(--subject-2) 55%, var(--foreground));
+  --subject-3-text: color-mix(in oklch, var(--subject-3) 55%, var(--foreground));
+  --subject-4-text: color-mix(in oklch, var(--subject-4) 55%, var(--foreground));
+  --subject-5-text: color-mix(in oklch, var(--subject-5) 55%, var(--foreground));
+  --subject-6-text: color-mix(in oklch, var(--subject-6) 55%, var(--foreground));
+  --subject-7-text: color-mix(in oklch, var(--subject-7) 55%, var(--foreground));
+  --subject-8-text: color-mix(in oklch, var(--subject-8) 55%, var(--foreground));
 
   /* Fond du bandeau d'accueil : assez profond pour porter du texte blanc. */
   --banner: var(--primary);

@@ -12,8 +12,8 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { toast } from 'sonner';
-import { withBase, withoutBase } from '@/app/base';
-import { loadPage, scheduleQuery, SessionExpiredError, siteFetch } from '@/app/data';
+import { isLoginPath, redirectToLogin, withoutBase } from '@/app/base';
+import { loadPage, scheduleQuery, SessionExpiredError, sessionExpired, siteFetch } from '@/app/data';
 import { navigate } from '@/app/router';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -266,8 +266,8 @@ function responseErrors(doc: Document): string[] {
 function navigateTo(url: string, href: string) {
   const target = new URL(url, location.href);
   const pathname = withoutBase(target.pathname);
-  if (pathname.startsWith('/connexion')) {
-    location.assign(`${withBase('/connexion')}?referer=${encodeURIComponent(withoutBase(location.pathname) + location.search)}`);
+  if (isLoginPath(target.pathname)) {
+    redirectToLogin();
     return;
   }
   if (target.origin !== location.origin) {
@@ -325,11 +325,7 @@ function SignatureSheet({ page, onSuccess }: { page: LoadedSignature; onSuccess:
         headers,
       });
 
-      const finalUrl = new URL(response.url);
-      if (withoutBase(finalUrl.pathname).startsWith('/connexion')) {
-        location.assign(`${withBase('/connexion')}?referer=${encodeURIComponent(withoutBase(location.pathname) + location.search)}`);
-        throw new SessionExpiredError();
-      }
+      if (sessionExpired(response)) throw new SessionExpiredError();
       if (response.status === 403 || response.status === 419) throw new SignatureUnavailableError();
 
       const redirect = response.headers.get('X-Live-Redirect') ?? response.headers.get('Location');

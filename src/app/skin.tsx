@@ -8,9 +8,9 @@ import { PREF_KEYS, savePref } from '@/lib/prefs';
  */
 export type Skin = 'classic' | 'douce';
 
-export const SKINS: Record<Skin, { label: string; hint: string }> = {
-  classic: { label: 'Classique', hint: 'Cartes arrondies' },
-  douce: { label: 'Douce', hint: 'Bleu, arrondi, pastel' },
+export const SKINS: Record<Skin, { label: string }> = {
+  classic: { label: 'Classique' },
+  douce: { label: 'Douce' },
 };
 
 const STORAGE_KEY = PREF_KEYS.skin;

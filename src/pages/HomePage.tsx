@@ -29,7 +29,7 @@ import {
   shortLongDate,
   stripLevel,
 } from '@/lib/format';
-import type { Lesson } from '@/lib/parse/schedule';
+import { isSignatureOpen, type Lesson } from '@/lib/parse/schedule';
 
 const HOUR_MS = 3_600_000;
 
@@ -90,7 +90,14 @@ export function HomePage() {
         }
       />
 
-      {douce && <NextBanner lesson={next} now={now} onSelect={setSelected} />}
+      {douce && (
+        <NextBanner
+          lesson={data.today.find((l) => isSignatureOpen(l, now)) ?? next}
+          now={now}
+          empty={schedule.isPending ? 'Chargement de l’emploi du temps…' : schedule.isError ? 'Emploi du temps indisponible' : 'Aucun cours prévu'}
+          onSelect={setSelected}
+        />
+      )}
 
       <div className={`${KPI_GRID} ${douce ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2 xl:grid-cols-4'}`}>
         {!douce && (

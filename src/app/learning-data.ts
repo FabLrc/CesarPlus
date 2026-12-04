@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { withBase, withoutBase } from './base';
+import { withoutBase } from './base';
 import { text } from '@/lib/parse/dom';
 import { parseAma } from '@/lib/parse/ama';
 import { parseBookletPage, type BookletPage } from '@/lib/parse/booklet';
-import { loadPage, SessionExpiredError, siteFetch } from './data';
+import { loadPage, SessionExpiredError, sessionExpired, siteFetch } from './data';
 
 export function useAma(href: string) {
   return useQuery({ queryKey: ['page', href], queryFn: async () => parseAma(await loadPage(href), href) });
@@ -51,10 +51,7 @@ export async function submitBooklet(action: string, body: FormData): Promise<Boo
   });
 
   const finalUrl = new URL(response.url);
-  if (withoutBase(finalUrl.pathname).startsWith('/connexion')) {
-    location.assign(`${withBase('/connexion')}?referer=${encodeURIComponent(withoutBase(location.pathname) + location.search)}`);
-    throw new SessionExpiredError();
-  }
+  if (sessionExpired(response)) throw new SessionExpiredError();
   if (!response.ok) throw new Error(`César a répondu ${response.status} à l'envoi du livret.`);
 
   const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
@@ -79,10 +76,7 @@ export async function submitAma(action: string, body: FormData): Promise<AmaSubm
   });
 
   const finalUrl = new URL(response.url);
-  if (withoutBase(finalUrl.pathname).startsWith('/connexion')) {
-    location.assign(`${withBase('/connexion')}?referer=${encodeURIComponent(withoutBase(location.pathname) + location.search)}`);
-    throw new SessionExpiredError();
-  }
+  if (sessionExpired(response)) throw new SessionExpiredError();
   if (!response.ok) throw new Error(`César a répondu ${response.status} à l’envoi de l’appréciation.`);
 
   const doc = new DOMParser().parseFromString(await response.text(), 'text/html');

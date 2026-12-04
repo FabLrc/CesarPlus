@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { withBase, withoutBase } from './base';
-import { loadPage, queryClient, SessionExpiredError, siteFetch } from './data';
+import { loadPage, queryClient, SessionExpiredError, sessionExpired, siteFetch } from './data';
 import {
   formFields,
   type ProfileForm,
@@ -103,10 +102,7 @@ export async function submitProfileForm(
     },
     body,
   });
-  if (withoutBase(new URL(response.url).pathname).startsWith('/connexion')) {
-    location.assign(`${withBase('/connexion')}?referer=${encodeURIComponent(withoutBase(location.pathname) + location.search)}`);
-    throw new SessionExpiredError();
-  }
+  if (sessionExpired(response)) throw new SessionExpiredError();
 
   const contentType = response.headers.get('content-type') ?? '';
   if (contentType.includes('json')) {
@@ -141,10 +137,7 @@ export async function uploadProfilePicture(file: File, fileUserId?: string): Pro
     headers: { Accept: 'application/json' },
     body,
   });
-  if (withoutBase(new URL(response.url).pathname).startsWith('/connexion')) {
-    location.assign(`${withBase('/connexion')}?referer=${encodeURIComponent(withoutBase(location.pathname) + location.search)}`);
-    throw new SessionExpiredError();
-  }
+  if (sessionExpired(response)) throw new SessionExpiredError();
   let payload: UploadPayload;
   try {
     payload = (await response.json()) as UploadPayload;

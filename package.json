@@ -2,7 +2,7 @@
   "name": "cesar-plus",
   "description": "Nouvelle interface pour César (cesar.emineo-education.fr)",
   "private": true,
-  "version": "0.4.0-beta.3",
+  "version": "0.4.0",
   "type": "module",
   "scripts": {
     "dev": "wxt",
