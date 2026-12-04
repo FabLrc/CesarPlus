@@ -164,7 +164,7 @@ function rawLesson(subject: Subject, id: string, start: number, end: number, liv
     lessonStatus: 'Actif',
     cancelDesc: null,
     description: live
-      ? '<p>Atelier encadré : préparez votre rendu et émarguez votre présence.</p>'
+      ? '<p>Atelier encadré : préparez votre rendu et émargez votre présence.</p>'
       : `<p>${subject.name} — apportez votre ordinateur.</p>`,
     teachers: [{ firstName, lastName: lastName.join(' ') }],
     rooms: [{ name: subject.room, building: { name: 'Campus Rivoli' } }],

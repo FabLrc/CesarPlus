@@ -71,7 +71,7 @@ async function loadSignature(lesson: Lesson): Promise<LoadedSignature> {
 export function SignatureButton({ lesson, ...props }: { lesson: Lesson } & ComponentProps<typeof Button>) {
   return (
     <Button {...props} onClick={() => setSigning(lesson)}>
-      <PenLine /> Émarguer maintenant
+      <PenLine /> Émarger maintenant
     </Button>
   );
 }
