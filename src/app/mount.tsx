@@ -93,10 +93,12 @@ export function mountApp(snapshot: Document) {
 export function mountLogin(snapshot: Document) {
   const root = takeOver();
   createRoot(root).render(
-    <ThemeProvider>
-      <LoginPage data={parseLogin(snapshot)} />
-      <Toaster position="bottom-right" />
-    </ThemeProvider>,
+    <SkinProvider>
+      <ThemeProvider>
+        <LoginPage data={parseLogin(snapshot)} />
+        <Toaster position="bottom-right" />
+      </ThemeProvider>
+    </SkinProvider>,
   );
   document.documentElement.setAttribute(STATE_ATTR, 'active');
 }
