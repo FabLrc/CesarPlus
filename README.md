@@ -6,6 +6,10 @@
 
 Extension Chrome/Firefox (Manifest V3) qui remplace l’interface de César par une interface inspirée de [shadcn/ui](https://ui.shadcn.com/), sans accès au code source du site.
 
+**▶ [Démo en ligne](https://fablrc.github.io/CesarPlus/)** — l’interface complète sur des données fictives, sans compte.
+
+[![Démo en ligne](https://img.shields.io/badge/%E2%96%B6_D%C3%A9mo_en_ligne-14b8a6?style=for-the-badge)](https://fablrc.github.io/CesarPlus/)
+
 [![Dernière version](https://img.shields.io/github/v/release/FabLrc/CesarPlus?label=version&color=14b8a6)](../../releases/latest)
 [![Build](https://img.shields.io/github/actions/workflow/status/FabLrc/CesarPlus/build.yml?branch=main&label=build)](../../actions/workflows/build.yml)
 [![Téléchargements](https://img.shields.io/github/downloads/FabLrc/CesarPlus/total?color=0ea5e9)](../../releases)
@@ -23,7 +27,7 @@ Extension Chrome/Firefox (Manifest V3) qui remplace l’interface de César par 
 
 <img src="docs/avant-apres.png" alt="Avant / après : l’interface d’origine de César (claire) à gauche, César+ (sombre) à droite" width="100%">
 
-[Installation](#installation) · [Fonctionnalités](#fonctionnalités) · [Développement](#développement) · [Fonctionnement](#fonctionnement) · [Limites connues](#limites-connues)
+[Démo en ligne](https://fablrc.github.io/CesarPlus/) · [Installation](#installation) · [Fonctionnalités](#fonctionnalités) · [Développement](#développement) · [Fonctionnement](#fonctionnement) · [Limites connues](#limites-connues)
 
 </div>
 
@@ -79,7 +83,7 @@ bun run demo:build     # démo statique → dist-demo
 
 ### Démo GitHub Pages
 
-La démo publique ([fablrc.github.io/CesarPlus](https://fablrc.github.io/CesarPlus/), une fois Pages activé) exécute **le même code que l’extension** : `demo/main.ts` appelle `mountApp()` sur des pages HTML qui imitent César, avec des données fictives (`demo/data.ts`, `demo/pages.ts`). Un changement de composant, de page ou de parser se retrouve donc dans la démo au build suivant.
+La démo publique est en ligne : **[fablrc.github.io/CesarPlus](https://fablrc.github.io/CesarPlus/)**. Elle exécute **le même code que l’extension** : `demo/main.ts` appelle `mountApp()` sur des pages HTML qui imitent César, avec des données fictives (`demo/data.ts`, `demo/pages.ts`). Un changement de composant, de page ou de parser se retrouve donc dans la démo au build suivant.
 
 - `demo/generate.ts` assemble `demo/shell.html` et les pages dans `demo/` (fichiers générés, ignorés par Git). Relancer `bun run demo:generate` après une modification des fixtures ; `demo:dev` le fait au démarrage.
 - Les POST de César sont simulés (`demo/mock-api.ts`) : dépôt de rendu, signature, support, profil et fichiers répondent sans backend.
