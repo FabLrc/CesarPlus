@@ -1,8 +1,9 @@
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { PREF_KEYS, savePref } from '@/lib/prefs';
 
 export type Theme = 'light' | 'dark' | 'system';
 
-const STORAGE_KEY = 'cesar-plus:theme';
+const STORAGE_KEY = PREF_KEYS.theme;
 const media = window.matchMedia('(prefers-color-scheme: dark)');
 
 interface ThemeContextValue {
@@ -33,7 +34,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       theme,
       resolvedTheme,
       setTheme: (next) => {
-        localStorage.setItem(STORAGE_KEY, next);
+        savePref(STORAGE_KEY, next);
         setThemeState(next);
       },
     }),

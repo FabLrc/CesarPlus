@@ -1,4 +1,5 @@
 import { createContext, type ReactNode, useContext, useMemo, useState } from 'react';
+import { PREF_KEYS, savePref } from '@/lib/prefs';
 
 /**
  * Peau de l'interface, indépendante du thème clair / sombre.
@@ -12,7 +13,7 @@ export const SKINS: Record<Skin, { label: string; hint: string }> = {
   douce: { label: 'Douce', hint: 'Bleu, arrondi, pastel' },
 };
 
-const STORAGE_KEY = 'cesar-plus:skin';
+const STORAGE_KEY = PREF_KEYS.skin;
 
 function isSkin(value: unknown): value is Skin {
   return typeof value === 'string' && value in SKINS;
@@ -38,7 +39,7 @@ export function SkinProvider({ children }: { children: ReactNode }) {
     () => ({
       skin,
       setSkin: (next) => {
-        localStorage.setItem(STORAGE_KEY, next);
+        savePref(STORAGE_KEY, next);
         document.documentElement.dataset.skin = next;
         setSkinState(next);
       },

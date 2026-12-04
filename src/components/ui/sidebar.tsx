@@ -3,6 +3,7 @@
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
+import { PREF_KEYS, savePref } from "@/lib/prefs"
 import { PanelLeftIcon } from "lucide-react"
 import { Slot } from "radix-ui"
 
@@ -25,7 +26,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 
-export const SIDEBAR_STORAGE_KEY = "cesar-plus:sidebar"
+export const SIDEBAR_STORAGE_KEY = PREF_KEYS.sidebar
 const SIDEBAR_WIDTH = "16rem"
 const SIDEBAR_WIDTH_MOBILE = "18rem"
 const SIDEBAR_WIDTH_ICON = "3rem"
@@ -81,8 +82,8 @@ function SidebarProvider({
         _setOpen(openState)
       }
 
-      // César+ : persisté en localStorage plutôt qu'en cookie pour ne rien envoyer au serveur.
-      localStorage.setItem(SIDEBAR_STORAGE_KEY, String(openState))
+      // César+ : persisté hors cookie pour ne rien envoyer au serveur (voir `savePref`).
+      savePref(SIDEBAR_STORAGE_KEY, String(openState))
     },
     [setOpenProp, open]
   )

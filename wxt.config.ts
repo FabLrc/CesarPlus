@@ -7,7 +7,9 @@ export default defineConfig({
   manifest: ({ browser }) => ({
     name: 'César+',
     description: 'Une interface moderne pour César (cesar.emineo-education.fr).',
-    // Pas de permission : le content script s'exécute avec la session du site.
+    // Le content script s'exécute avec la session du site. `storage` (sans avertissement à l'installation) garde
+    // thème, apparence et barre latérale : César vide le `localStorage` du site à chaque déconnexion.
+    permissions: ['storage'],
     ...(browser === 'firefox' && {
       // Identifiant fixe : requis pour la signature Mozilla et pour une installation permanente.
       browser_specific_settings: {
