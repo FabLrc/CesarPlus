@@ -73,7 +73,18 @@ Sur Chrome, une extension installée depuis un zip ne se met pas à jour toute s
 bun install
 bun run dev            # ou: bun run build → .output/chrome-mv3
 bun run build:firefox  # → .output/firefox-mv2
+bun run demo:dev       # démo GitHub Pages en local → http://localhost:5174
+bun run demo:build     # démo statique → dist-demo
 ```
+
+### Démo GitHub Pages
+
+La démo publique ([fablrc.github.io/CesarPlus](https://fablrc.github.io/CesarPlus/), une fois Pages activé) exécute **le même code que l’extension** : `demo/main.ts` appelle `mountApp()` sur des pages HTML qui imitent César, avec des données fictives (`demo/data.ts`, `demo/pages.ts`). Un changement de composant, de page ou de parser se retrouve donc dans la démo au build suivant.
+
+- `demo/generate.ts` assemble `demo/shell.html` et les pages dans `demo/` (fichiers générés, ignorés par Git). Relancer `bun run demo:generate` après une modification des fixtures ; `demo:dev` le fait au démarrage.
+- Les POST de César sont simulés (`demo/mock-api.ts`) : dépôt de rendu, signature, support, profil et fichiers répondent sans backend.
+- `.github/workflows/pages.yml` construit et publie `dist-demo` sur `main`, et republie toutes les 6 heures pour garder les dates relatives au jour courant. Activer Pages dans *Settings → Pages → Source : GitHub Actions*.
+- Ne jamais copier `.fixtures` : ces copies contiennent des données personnelles. Les fixtures publiques sont entièrement fictives.
 
 ### Versions et releases
 
@@ -106,6 +117,7 @@ src/
   pages/                         pages réécrites + ClassicPage (iframe)
   lib/parse/                     lecture du HTML de César
   components/ui/                 composants shadcn/ui (générés par la CLI)
+demo/                            faux César statique et données fictives pour GitHub Pages
 ```
 
 Ajouter un composant shadcn : `bunx --bun shadcn@latest add <composant>` (vérifier que l’import `cn` pointe vers `@/lib/utils`).

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { withBase, withoutBase } from './base';
 import { loadPage, SessionExpiredError, siteFetch } from './data';
 import { clean } from '@/lib/parse/dom';
 import {
@@ -97,8 +98,8 @@ export async function submitSupportRequest(form: SupportFormData, draft: Support
   });
 
   const finalUrl = new URL(response.url, location.href);
-  if (finalUrl.pathname.startsWith('/connexion')) {
-    location.assign(`/connexion?referer=${encodeURIComponent(location.pathname)}`);
+  if (withoutBase(finalUrl.pathname).startsWith('/connexion')) {
+    location.assign(`${withBase('/connexion')}?referer=${encodeURIComponent(withoutBase(location.pathname) + location.search)}`);
     throw new SessionExpiredError();
   }
 
@@ -109,13 +110,13 @@ export async function submitSupportRequest(form: SupportFormData, draft: Support
     throw new Error(errors.join('\n') || `César a refusé la demande (${response.status}).`);
   }
 
-  const formPath = new URL(form.action, location.href).pathname;
-  if (finalUrl.pathname === formPath) {
+  const formPath = withoutBase(new URL(form.action, location.href).pathname);
+  if (withoutBase(finalUrl.pathname) === formPath) {
     throw new Error('César a renvoyé le formulaire sans confirmation.');
   }
 
   return {
     message: clean(result.querySelector('.alert-success')?.textContent) || 'Demande de support envoyée.',
-    href: finalUrl.pathname + finalUrl.search,
+    href: withoutBase(finalUrl.pathname) + finalUrl.search,
   };
 }

@@ -1,5 +1,6 @@
 import { LoaderCircle, PanelTop, RotateCw, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { withBase, withoutBase } from '@/app/base';
 import { usePageTitle } from '@/app/page-title';
 import { navigate } from '@/app/router';
 import { nativePage } from '@/app/routes';
@@ -25,7 +26,7 @@ export function ClassicPage({ href }: { href: string }) {
     if (frame && href !== frameHref.current) {
       frameHref.current = href;
       setLoading(true);
-      frame.contentWindow?.location.replace(href);
+      frame.contentWindow?.location.replace(withBase(href));
     }
   }, [href]);
 
@@ -39,19 +40,19 @@ export function ClassicPage({ href }: { href: string }) {
       return;
     }
     if (!win) return;
-    const { pathname, search } = win.location;
+    const pathname = withoutBase(win.location.pathname);
+    const current = pathname + win.location.search;
     if (pathname.startsWith('/connexion')) {
       window.location.reload();
       return;
     }
-    const current = pathname + search;
     frameHref.current = current;
     setTitle(
       clean(win.document.querySelector('main .pagetitle h1')?.textContent) ||
         clean(win.document.title.replace(/^Cesar\s*:\s*/i, '')),
     );
     setLoading(false);
-    if (current !== location.pathname + location.search) {
+    if (current !== withoutBase(location.pathname) + location.search) {
       // Un formulaire qui redirige vers une page réécrite (ex. après un dépôt) repasse en vue César+.
       if (nativePage(pathname)) navigate(current);
       else navigate(current, { classic: true, replace: true });
@@ -68,7 +69,7 @@ export function ClassicPage({ href }: { href: string }) {
     }
   };
 
-  const pathname = href.split('?')[0] ?? href;
+  const pathname = withoutBase(href.split('?')[0] ?? href);
   return (
     <div className="flex flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -107,7 +108,7 @@ export function ClassicPage({ href }: { href: string }) {
             <span className="sr-only">Chargement de la page…</span>
           </div>
         )}
-        <iframe ref={frameRef} src={href} title={title || 'César'} className="w-full flex-1 border-0" onLoad={onLoad} />
+        <iframe ref={frameRef} src={withBase(href)} title={title || 'César'} className="w-full flex-1 border-0" onLoad={onLoad} />
       </div>
     </div>
   );

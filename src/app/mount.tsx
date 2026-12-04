@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import css from '@/assets/styles.css?inline';
+import { withoutBase } from './base';
 import { Toaster } from '@/components/ui/sonner';
 import { parseLogin } from '@/lib/parse/login';
 import { parseShell } from '@/lib/parse/shell';
@@ -80,7 +81,7 @@ function takeOver(): HTMLElement {
 
 export function mountApp(snapshot: Document) {
   const root = takeOver();
-  setInitialDocument(location.pathname + location.search, snapshot);
+  setInitialDocument(withoutBase(location.pathname) + location.search, snapshot);
   createRoot(root).render(<App shell={parseShell(snapshot)} />);
   document.documentElement.setAttribute(STATE_ATTR, 'active');
 }

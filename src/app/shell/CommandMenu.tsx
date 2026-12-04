@@ -1,6 +1,7 @@
 import { BookOpen, CalendarArrowDown, LogOut, Monitor, Moon, PanelTop, Sun, Undo2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { withBase } from '@/app/base';
 import {
   CommandDialog,
   CommandEmpty,
@@ -146,7 +147,7 @@ export function CommandMenu() {
           <CommandItem value="revenir ancienne interface desactiver" onSelect={() => run(() => setDisabled(true))}>
             <Undo2 /> Revenir à l’ancienne interface
           </CommandItem>
-          <CommandItem value="se deconnecter logout" onSelect={() => run(() => window.location.assign('/logout'))}>
+          <CommandItem value="se deconnecter logout" onSelect={() => run(() => window.location.assign(withBase('/logout')))}>
             <LogOut /> Se déconnecter
           </CommandItem>
         </CommandGroup>

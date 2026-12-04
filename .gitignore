@@ -1,7 +1,11 @@
 node_modules
 .output
 .wxt
+dist-demo
 web-ext.config.ts
+/demo/index.html
+/demo/404.html
+/demo/**/index.html
 # Copies HTML locales des pages César : contiennent des données personnelles
 .fixtures
 *.log

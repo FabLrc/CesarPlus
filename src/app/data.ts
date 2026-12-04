@@ -1,4 +1,5 @@
 import { keepPreviousData, QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
+import { withBase, withoutBase } from './base';
 import { parseAbsences } from '@/lib/parse/absences';
 import { parseCourse, type CourseUpload } from '@/lib/parse/course';
 import { parseCourses, type CoursesPagination } from '@/lib/parse/courses';
@@ -45,9 +46,17 @@ declare global {
  * celui de la page. Chrome n'a pas `content` et son `fetch` se comporte déjà ainsi.
  */
 export function siteFetch(path: string, init?: RequestInit): Promise<Response> {
-  const url = new URL(path, location.href).href;
+  const url = new URL(withBase(path), location.href).href;
   // `window.content` peut aussi désigner un élément `id="content"` de la page : on vérifie la méthode.
   return typeof globalThis.content?.fetch === 'function' ? globalThis.content.fetch(url, init) : fetch(url, init);
+}
+
+/** Session César perdue : on renvoie vers la connexion, sous le préfixe d'hébergement s'il y en a un. */
+function sessionExpired(response: Response): boolean {
+  if (!withoutBase(new URL(response.url).pathname).startsWith('/connexion')) return false;
+  const referer = withoutBase(location.pathname) + location.search;
+  location.assign(`${withBase('/connexion')}?referer=${encodeURIComponent(referer)}`);
+  return true;
 }
 
 /**
@@ -79,10 +88,7 @@ export async function loadPage(href: string): Promise<Document> {
     return doc;
   }
   const response = await siteFetch(href, { credentials: 'same-origin', headers: { Accept: 'text/html' } });
-  if (new URL(response.url).pathname.startsWith('/connexion')) {
-    location.assign(`/connexion?referer=${encodeURIComponent(location.pathname)}`);
-    throw new SessionExpiredError();
-  }
+  if (sessionExpired(response)) throw new SessionExpiredError();
   if (!response.ok) throw new Error(`César a répondu ${response.status} pour ${href}`);
   return new DOMParser().parseFromString(await response.text(), 'text/html');
 }
@@ -142,15 +148,12 @@ async function loadCoursesPage(pagination: CoursesPagination, page: number) {
     headers: {
       Accept: 'application/vnd.live-component+html',
       'X-Requested-With': 'XMLHttpRequest',
-      'X-Live-Url': location.pathname + location.search,
+      'X-Live-Url': withoutBase(location.pathname) + location.search,
     },
     body,
   });
 
-  if (new URL(response.url).pathname.startsWith('/connexion')) {
-    location.assign(`/connexion?referer=${encodeURIComponent(location.pathname)}`);
-    throw new SessionExpiredError();
-  }
+  if (sessionExpired(response)) throw new SessionExpiredError();
   if (!response.ok) throw new Error(`César a refusé la page ${page} (${response.status}).`);
   return parseCourses(new DOMParser().parseFromString(await response.text(), 'text/html'));
 }
@@ -179,10 +182,7 @@ interface MutationPayload {
 }
 
 async function readMutationResponse(response: Response): Promise<MutationPayload> {
-  if (new URL(response.url).pathname.startsWith('/connexion')) {
-    location.assign(`/connexion?referer=${encodeURIComponent(location.pathname)}`);
-    throw new SessionExpiredError();
-  }
+  if (sessionExpired(response)) throw new SessionExpiredError();
   let payload: MutationPayload;
   try {
     payload = (await response.json()) as MutationPayload;

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { withBase, withoutBase } from './base';
 import { text } from '@/lib/parse/dom';
 import { parseAma } from '@/lib/parse/ama';
 import { parseBookletPage, type BookletPage } from '@/lib/parse/booklet';
@@ -50,8 +51,8 @@ export async function submitBooklet(action: string, body: FormData): Promise<Boo
   });
 
   const finalUrl = new URL(response.url);
-  if (finalUrl.pathname.startsWith('/connexion')) {
-    location.assign(`/connexion?referer=${encodeURIComponent(location.pathname)}`);
+  if (withoutBase(finalUrl.pathname).startsWith('/connexion')) {
+    location.assign(`${withBase('/connexion')}?referer=${encodeURIComponent(withoutBase(location.pathname) + location.search)}`);
     throw new SessionExpiredError();
   }
   if (!response.ok) throw new Error(`César a répondu ${response.status} à l'envoi du livret.`);
@@ -60,8 +61,8 @@ export async function submitBooklet(action: string, body: FormData): Promise<Boo
   const errors = responseErrors(doc);
   if (errors.length > 0) throw new Error(errors.join('\n'));
 
-  const redirect = finalUrl.pathname + finalUrl.search;
-  return redirect === location.pathname + location.search ? {} : { redirect };
+  const redirect = withoutBase(finalUrl.pathname) + finalUrl.search;
+  return redirect === withoutBase(location.pathname) + location.search ? {} : { redirect };
 }
 
 /**
@@ -78,8 +79,8 @@ export async function submitAma(action: string, body: FormData): Promise<AmaSubm
   });
 
   const finalUrl = new URL(response.url);
-  if (finalUrl.pathname.startsWith('/connexion')) {
-    location.assign(`/connexion?referer=${encodeURIComponent(location.pathname)}`);
+  if (withoutBase(finalUrl.pathname).startsWith('/connexion')) {
+    location.assign(`${withBase('/connexion')}?referer=${encodeURIComponent(withoutBase(location.pathname) + location.search)}`);
     throw new SessionExpiredError();
   }
   if (!response.ok) throw new Error(`César a répondu ${response.status} à l’envoi de l’appréciation.`);
@@ -88,6 +89,6 @@ export async function submitAma(action: string, body: FormData): Promise<AmaSubm
   const errors = responseErrors(doc);
   if (errors.length > 0) throw new Error(errors.join('\n'));
 
-  const redirect = finalUrl.pathname + finalUrl.search;
-  return redirect === location.pathname + location.search ? {} : { redirect };
+  const redirect = withoutBase(finalUrl.pathname) + finalUrl.search;
+  return redirect === withoutBase(location.pathname) + location.search ? {} : { redirect };
 }
