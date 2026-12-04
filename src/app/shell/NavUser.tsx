@@ -1,4 +1,4 @@
-import { ChevronsUpDown, LogOut, Monitor, Moon, Settings, Sun, UserRound } from 'lucide-react';
+import { ChevronsUpDown, LogOut, Monitor, Moon, Palette, Settings, Sun, UserRound } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   DropdownMenu,
@@ -17,12 +17,14 @@ import {
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@/components/ui/sidebar';
 import { capitalizeWords, initials } from '@/lib/format';
 import { useShell } from '../shell-context';
+import { type Skin, SKINS, useSkin } from '../skin';
 import { type Theme, useTheme } from '../theme';
 
 export function NavUser() {
   const shell = useShell();
   const { isMobile } = useSidebar();
   const { theme, setTheme } = useTheme();
+  const { skin, setSkin } = useSkin();
   const name = capitalizeWords(shell.displayName);
 
   const identity = (
@@ -89,6 +91,21 @@ export function NavUser() {
                     <DropdownMenuRadioItem value="system">
                       <Monitor /> Système
                     </DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <Palette />
+                  Apparence
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  <DropdownMenuRadioGroup value={skin} onValueChange={(value) => setSkin(value as Skin)}>
+                    {(Object.keys(SKINS) as Skin[]).map((key) => (
+                      <DropdownMenuRadioItem key={key} value={key}>
+                        {SKINS[key].label}
+                      </DropdownMenuRadioItem>
+                    ))}
                   </DropdownMenuRadioGroup>
                 </DropdownMenuSubContent>
               </DropdownMenuSub>

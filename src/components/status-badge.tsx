@@ -14,5 +14,5 @@ const TONES: Record<Tone, string> = {
 
 /** Badge `outline` de shadcn teinté selon un statut métier. */
 export function StatusBadge({ tone, className, ...props }: ComponentProps<typeof Badge> & { tone: Tone }) {
-  return <Badge variant="outline" className={cn(TONES[tone], className)} {...props} />;
+  return <Badge variant="outline" data-tone={tone} className={cn(TONES[tone], className)} {...props} />;
 }

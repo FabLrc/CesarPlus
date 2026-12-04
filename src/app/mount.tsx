@@ -7,6 +7,7 @@ import { LoginPage } from '@/pages/LoginPage';
 import { App } from './App';
 import { setInitialDocument } from './data';
 import { STATE_ATTR, runtime, setDisabled } from './runtime';
+import { SkinProvider } from './skin';
 import { ThemeProvider } from './theme';
 
 const ROOT_ID = 'cesar-plus-root';
@@ -14,7 +15,7 @@ const HIDDEN_ATTR = 'data-cesar-hidden';
 /** Éléments que les scripts de César ajoutent au `body` après coup (alertes, info-bulles, listes…). */
 const SITE_OVERLAYS =
   '.swal2-container, .tooltip, .popover, .modal, .modal-backdrop, .ss-content, .ss-main, .dropdown-menu, .offcanvas';
-const FONTS_URL = 'https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@400..600&display=swap';
+const FONTS_URL = 'https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&family=Geist:wght@100..900&family=Geist+Mono:wght@400..600&display=swap';
 
 function ours(el: Element): boolean {
   return el.hasAttribute(STATE_ATTR) || el.id === ROOT_ID;
@@ -81,7 +82,11 @@ function takeOver(): HTMLElement {
 export function mountApp(snapshot: Document) {
   const root = takeOver();
   setInitialDocument(location.pathname + location.search, snapshot);
-  createRoot(root).render(<App shell={parseShell(snapshot)} />);
+  createRoot(root).render(
+    <SkinProvider>
+      <App shell={parseShell(snapshot)} />
+    </SkinProvider>,
+  );
   document.documentElement.setAttribute(STATE_ATTR, 'active');
 }
 

@@ -23,7 +23,23 @@ const PALETTE: SubjectColor[] = [
   { event: 'bg-teal-500/10 border-teal-500 hover:bg-teal-500/20', dot: 'bg-teal-500', text: 'text-teal-700 dark:text-teal-300' },
 ];
 
-const assigned = new Map<string, SubjectColor>();
+/**
+ * Peau « Douce » : huit teintes pastel sans violet, définies en variables CSS (`--subject-1…8`,
+ * voir `skin-douce.css`) pour suivre le thème clair / sombre sans classe `dark:`.
+ */
+const PALETTE_DOUCE: SubjectColor[] = [
+  { event: 'bg-(--subject-1)/12 border-(--subject-1) hover:bg-(--subject-1)/22', dot: 'bg-(--subject-1)', text: 'text-(--subject-1)' },
+  { event: 'bg-(--subject-2)/12 border-(--subject-2) hover:bg-(--subject-2)/22', dot: 'bg-(--subject-2)', text: 'text-(--subject-2)' },
+  { event: 'bg-(--subject-3)/12 border-(--subject-3) hover:bg-(--subject-3)/22', dot: 'bg-(--subject-3)', text: 'text-(--subject-3)' },
+  { event: 'bg-(--subject-4)/12 border-(--subject-4) hover:bg-(--subject-4)/22', dot: 'bg-(--subject-4)', text: 'text-(--subject-4)' },
+  { event: 'bg-(--subject-5)/12 border-(--subject-5) hover:bg-(--subject-5)/22', dot: 'bg-(--subject-5)', text: 'text-(--subject-5)' },
+  { event: 'bg-(--subject-6)/12 border-(--subject-6) hover:bg-(--subject-6)/22', dot: 'bg-(--subject-6)', text: 'text-(--subject-6)' },
+  { event: 'bg-(--subject-7)/12 border-(--subject-7) hover:bg-(--subject-7)/22', dot: 'bg-(--subject-7)', text: 'text-(--subject-7)' },
+  { event: 'bg-(--subject-8)/12 border-(--subject-8) hover:bg-(--subject-8)/22', dot: 'bg-(--subject-8)', text: 'text-(--subject-8)' },
+];
+
+/** Rang de chaque matière ; la palette est choisie à la lecture (dans `subjectColor`) pour suivre la peau active. */
+const assigned = new Map<string, number>();
 
 /**
  * Attribue les couleurs dans l'ordre donné (ici : première séance de chaque matière). Des matières
@@ -32,19 +48,20 @@ const assigned = new Map<string, SubjectColor>();
  */
 export function assignSubjectColors(ids: Iterable<string>): void {
   assigned.clear();
-  [...new Set(ids)].forEach((id, index) => assigned.set(id, PALETTE[index % PALETTE.length]!));
+  [...new Set(ids)].forEach((id, index) => assigned.set(id, index));
 }
 
 /** Hachage FNV-1a pour les matières hors emploi du temps (même matière → même couleur). */
-function hashed(key: string): SubjectColor {
+function hashed(key: string): number {
   let hash = 0x811c9dc5;
   for (let i = 0; i < key.length; i++) {
     hash ^= key.charCodeAt(i);
     hash = Math.imul(hash, 0x01000193);
   }
-  return PALETTE[(hash >>> 0) % PALETTE.length]!;
+  return hash >>> 0;
 }
 
 export function subjectColor(key: string): SubjectColor {
-  return assigned.get(key) ?? hashed(key);
+  const colors = document.documentElement.dataset.skin === 'douce' ? PALETTE_DOUCE : PALETTE;
+  return colors[(assigned.get(key) ?? hashed(key)) % colors.length]!;
 }

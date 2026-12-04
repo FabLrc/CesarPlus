@@ -1,5 +1,7 @@
 import { PenLine } from 'lucide-react';
 import { useHome } from '@/app/data';
+import { useLocation } from '@/app/router';
+import { useSkin } from '@/app/skin';
 import { useNow } from '@/hooks/use-now';
 import { formatRange, formatTime } from '@/lib/format';
 import { isSignatureOpen } from '@/lib/parse/schedule';
@@ -15,9 +17,13 @@ function formatCountdown(ms: number): string {
 export function SignatureAlert() {
   const home = useHome();
   const now = useNow(1000);
+  const { skin } = useSkin();
+  const { pathname } = useLocation();
 
   const lesson = home.data?.today.find((l) => isSignatureOpen(l, now));
   if (!lesson?.signatureDeadline) return null;
+  // Peau « Douce » : le bandeau d'accueil porte déjà le bouton d'émargement.
+  if (skin === 'douce' && pathname === '/') return null;
 
   return (
     <div

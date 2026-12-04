@@ -38,6 +38,7 @@ Extension Chrome/Firefox (Manifest V3) qui remplace l’interface de César par 
 - 📘 **Livret d’apprentissage** : mission, rencontre avec le tuteur, évaluations intermédiaire, finale et mémoire ; appréciation de cours (AMA).
 - ⌨️ **Palette de commandes** (`⌘K` / `Ctrl K`) et raccourcis clavier.
 - 🌗 **Thème** Clair / Sombre / Système, accessibilité soignée.
+- 🧾 **Apparence** Classique (gris neutre) ou Douce (fond bleuté, panneaux arrondis, accent bleu, pastilles pastel), au choix dans le menu utilisateur ; indépendante du thème clair / sombre.
 - ↩️ **Repli** vers l’ancienne interface à tout moment.
 
 ## Installation

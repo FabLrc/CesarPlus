@@ -21,6 +21,7 @@ import { AppSidebar } from './shell/AppSidebar';
 import { CommandMenu } from './shell/CommandMenu';
 import { SiteHeader } from './shell/SiteHeader';
 import { ShellContext } from './shell-context';
+import { useSkin } from './skin';
 import { ThemeProvider } from './theme';
 
 export function App({ shell }: { shell: ShellData }) {
@@ -81,6 +82,7 @@ export function App({ shell }: { shell: ShellData }) {
 function RouteView() {
   const location = useLocation();
   const Page = location.classic ? undefined : nativePage(location.pathname);
+  const { skin } = useSkin();
 
   // Navigation interne, y compris changement de query : focus et annonce du nouveau contenu.
   const previousHref = useRef(location.href);
@@ -102,7 +104,8 @@ function RouteView() {
       {/* Les blocs de la page apparaissent en cascade (voir `.page-enter` dans styles.css). */}
       <div className="page-enter flex flex-1 flex-col gap-6">
         {Page ? (
-          <PageErrorBoundary key={location.href} href={location.href}>
+          // Changer de peau remonte la page : les couleurs de matière et les compositions sont relues.
+          <PageErrorBoundary key={`${location.href}|${skin}`} href={location.href}>
             <Page />
           </PageErrorBoundary>
         ) : (

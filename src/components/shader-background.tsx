@@ -1,11 +1,15 @@
 import { GradFlow } from 'gradflow';
+import { useSkin } from '@/app/skin';
 import { useTheme } from '@/app/theme';
 import { cn } from '@/lib/utils';
 
 /** Fond « fold » (GradFlow) aux couleurs de la marque, à placer dans un parent `relative isolate overflow-hidden`. GradFlow s'immobilise si l'utilisateur réduit les animations. */
 export function ShaderBackground({ className, interactive = false }: { className?: string; interactive?: boolean }) {
   const { resolvedTheme } = useTheme();
+  const { skin } = useSkin();
   const dark = resolvedTheme === 'dark';
+  // La peau « Douce » n'a ni dégradé ni WebGL.
+  if (skin === 'douce') return null;
   return (
     <div className={cn('absolute inset-0 -z-10', !interactive && 'pointer-events-none', className)} aria-hidden>
       <GradFlow

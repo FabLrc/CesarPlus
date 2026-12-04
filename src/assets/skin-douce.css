@@ -1,0 +1,221 @@
+/*
+ * Peau « Douce » (choisie dans le menu utilisateur, `html[data-skin='douce']`).
+ * Partis pris : fond bleuté très clair, grands panneaux blancs très arrondis, un seul accent bleu plein
+ * (entrée de menu active, boutons, bandeau du prochain cours), des pastilles de statut teintées et des
+ * icônes dans des tuiles colorées. Police ronde (Outfit). Aucun violet.
+ *
+ * Ces règles ne sont pas dans une couche : elles l'emportent sur les utilitaires Tailwind (couche
+ * `utilities`) sans `!important`. Les jetons sombres exigent `html.dark[data-skin=…]` pour battre les clairs.
+ */
+
+html[data-skin='douce'] {
+  --radius: 1rem;
+  --background: oklch(0.972 0.009 255);
+  --foreground: oklch(0.25 0.035 265);
+  --card: oklch(1 0 0);
+  --card-foreground: var(--foreground);
+  --popover: oklch(1 0 0);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.52 0.2 262);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.94 0.02 258);
+  --secondary-foreground: oklch(0.34 0.09 262);
+  --muted: oklch(0.953 0.013 255);
+  --muted-foreground: oklch(0.5 0.03 262);
+  --accent: oklch(0.94 0.026 258);
+  --accent-foreground: oklch(0.32 0.1 262);
+  --destructive: oklch(0.55 0.22 20);
+  --border: oklch(0.915 0.014 255);
+  --input: oklch(0.89 0.018 255);
+  --ring: oklch(0.62 0.17 262);
+  --brand: var(--primary);
+  --brand-foreground: var(--primary-foreground);
+  --chart-1: var(--primary);
+  --chart-2: oklch(0.62 0.15 155);
+  --chart-3: oklch(0.7 0.15 75);
+  --chart-4: oklch(0.62 0.2 10);
+  --chart-5: oklch(0.65 0.12 215);
+  --sidebar: oklch(0.945 0.017 257);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: oklch(0.915 0.03 258);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: oklch(0.9 0.02 257);
+  --sidebar-ring: var(--ring);
+
+  /* Statuts : texte et teinte de la pastille (voir `[data-tone]`). */
+  --tone-success: oklch(0.5 0.13 160);
+  --tone-warning: oklch(0.52 0.13 70);
+  --tone-danger: oklch(0.52 0.2 20);
+  --tone-info: oklch(0.5 0.14 235);
+
+  /* Matières : huit teintes pastel, sans violet (voir `subject-colors.ts`). */
+  --subject-1: oklch(0.58 0.17 255);
+  --subject-2: oklch(0.68 0.15 75);
+  --subject-3: oklch(0.62 0.15 155);
+  --subject-4: oklch(0.62 0.2 10);
+  --subject-5: oklch(0.65 0.12 215);
+  --subject-6: oklch(0.67 0.17 48);
+  --subject-7: oklch(0.58 0.11 185);
+  --subject-8: oklch(0.68 0.16 125);
+
+  /* Fond du bandeau d'accueil : assez profond pour porter du texte blanc. */
+  --banner: var(--primary);
+
+  --panel-shadow: 0 1px 2px oklch(0.3 0.08 262 / 0.05), 0 14px 30px -18px oklch(0.3 0.1 262 / 0.22);
+}
+
+html.dark[data-skin='douce'] {
+  --background: oklch(0.19 0.03 266);
+  --foreground: oklch(0.95 0.01 255);
+  --card: oklch(0.235 0.036 266);
+  --popover: oklch(0.25 0.038 266);
+  --primary: oklch(0.66 0.17 262);
+  --primary-foreground: oklch(0.16 0.04 266);
+  --secondary: oklch(0.29 0.04 266);
+  --secondary-foreground: oklch(0.92 0.02 255);
+  --muted: oklch(0.27 0.038 266);
+  --muted-foreground: oklch(0.74 0.03 258);
+  --accent: oklch(0.3 0.045 266);
+  --accent-foreground: oklch(0.95 0.01 255);
+  --destructive: oklch(0.7 0.19 20);
+  --border: oklch(0.32 0.04 266);
+  --input: oklch(0.36 0.045 266);
+  --ring: oklch(0.68 0.15 262);
+  --chart-2: oklch(0.74 0.15 155);
+  --chart-3: oklch(0.8 0.14 78);
+  --chart-4: oklch(0.74 0.18 10);
+  --chart-5: oklch(0.76 0.11 215);
+  --sidebar: oklch(0.215 0.034 266);
+  --sidebar-accent: oklch(0.28 0.05 266);
+  --sidebar-border: oklch(0.3 0.04 266);
+
+  --tone-success: oklch(0.8 0.15 160);
+  --tone-warning: oklch(0.83 0.14 80);
+  --tone-danger: oklch(0.75 0.17 20);
+  --tone-info: oklch(0.78 0.12 235);
+
+  --subject-1: oklch(0.72 0.15 255);
+  --subject-2: oklch(0.8 0.14 80);
+  --subject-3: oklch(0.75 0.15 155);
+  --subject-4: oklch(0.74 0.17 10);
+  --subject-5: oklch(0.77 0.11 215);
+  --subject-6: oklch(0.77 0.15 50);
+  --subject-7: oklch(0.72 0.1 185);
+  --subject-8: oklch(0.8 0.15 125);
+
+  --banner: oklch(0.46 0.17 262);
+
+  --panel-shadow: none;
+}
+
+/* Police ronde et géométrique, une seule famille ; les codes de matière gardent la mono. */
+html[data-skin='douce'] body {
+  font-family: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+}
+html[data-skin='douce'] :is(h1, h2, h3) {
+  letter-spacing: -0.01em;
+}
+
+/* Panneaux : blancs, très arrondis, ombre diffuse teintée de bleu. */
+html[data-skin='douce'] [data-slot='card'] {
+  border-color: transparent;
+  background-image: none;
+  box-shadow: var(--panel-shadow);
+}
+html.dark[data-skin='douce'] [data-slot='card'] {
+  border-color: var(--border);
+}
+html[data-skin='douce'] [data-slot='card-title'] {
+  font-weight: 600;
+}
+html[data-skin='douce'] .spotlight-card::before,
+html[data-skin='douce'] .spotlight-card::after {
+  display: none;
+}
+
+/* Icône d'un bloc de synthèse : une tuile teintée, une couleur par bloc. */
+html[data-skin='douce'] .grid > [data-slot='card'] {
+  --tile: var(--primary);
+}
+html[data-skin='douce'] .grid > [data-slot='card']:nth-child(2) {
+  --tile: var(--subject-4);
+}
+html[data-skin='douce'] .grid > [data-slot='card']:nth-child(3) {
+  --tile: var(--subject-2);
+}
+html[data-skin='douce'] .grid > [data-slot='card']:nth-child(4) {
+  --tile: var(--subject-3);
+}
+html[data-skin='douce'] .grid > [data-slot='card'] [data-slot='card-action'] > svg {
+  box-sizing: content-box;
+  width: 1.125rem;
+  height: 1.125rem;
+  padding: 0.6rem;
+  border-radius: 0.85rem;
+  color: var(--tile);
+  background: color-mix(in oklch, var(--tile) 14%, transparent);
+}
+
+/* Pastilles de statut : teinte pleine douce, sans bordure. */
+html[data-skin='douce'] [data-slot='badge'][data-tone] {
+  border-color: transparent;
+  font-weight: 600;
+}
+html[data-skin='douce'] [data-slot='badge'][data-tone='success'] {
+  color: var(--tone-success);
+  background: color-mix(in oklch, var(--tone-success) 14%, transparent);
+}
+html[data-skin='douce'] [data-slot='badge'][data-tone='warning'] {
+  color: var(--tone-warning);
+  background: color-mix(in oklch, var(--tone-warning) 16%, transparent);
+}
+html[data-skin='douce'] [data-slot='badge'][data-tone='danger'] {
+  color: var(--tone-danger);
+  background: color-mix(in oklch, var(--tone-danger) 13%, transparent);
+}
+html[data-skin='douce'] [data-slot='badge'][data-tone='info'] {
+  color: var(--tone-info);
+  background: color-mix(in oklch, var(--tone-info) 13%, transparent);
+}
+
+/* Barre latérale : fondue dans la page, l'entrée active est une pilule pleine. */
+html[data-skin='douce'] [data-sidebar='menu-button'] {
+  border-radius: 0.85rem;
+}
+html[data-skin='douce'] [data-sidebar='menu-button'][data-active='true'] {
+  background: var(--brand);
+  color: var(--brand-foreground);
+  font-weight: 600;
+  box-shadow: 0 10px 20px -10px color-mix(in oklch, var(--brand) 75%, transparent);
+}
+html[data-skin='douce'] [data-sidebar='group-label'] {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* Bandeau du prochain cours : la seule grande surface pleine de la page. */
+.next-banner::before,
+.next-banner::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  border-radius: 9999px;
+  background: oklch(1 0 0 / 0.1);
+  pointer-events: none;
+}
+.next-banner::before {
+  top: -6rem;
+  right: -4rem;
+  width: 18rem;
+  height: 18rem;
+}
+.next-banner::after {
+  right: 7rem;
+  bottom: -7rem;
+  width: 13rem;
+  height: 13rem;
+  background: oklch(1 0 0 / 0.07);
+}

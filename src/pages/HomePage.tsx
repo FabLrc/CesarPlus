@@ -3,9 +3,11 @@ import { ArrowRight, CalendarCheck, CalendarDays, CalendarX2, Clock, NotebookPen
 import { useState } from 'react';
 import { useHome, useSchedule } from '@/app/data';
 import { useShell } from '@/app/shell-context';
+import { useSkin } from '@/app/skin';
 import { LessonRow, LessonSheet, SubjectTitle } from '@/components/lesson';
 import { KPI_GRID, PageError, PageHeader, PageSkeleton } from '@/components/page';
 import { NewsCarousel } from '@/components/news-carousel';
+import { NextBanner } from '@/components/next-banner';
 import { BookletTimeline, PersonContactButtons, PersonHeader } from '@/components/people';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
@@ -47,6 +49,8 @@ export function HomePage() {
   const shell = useShell();
   const now = useNow();
   const [selected, setSelected] = useState<Lesson>();
+  // Peau « Douce » : le bandeau remplace le bloc de synthèse « Prochain cours ».
+  const douce = useSkin().skin === 'douce';
 
   if (home.isPending) return <PageSkeleton />;
   if (home.isError) return <PageError error={home.error} onRetry={() => home.refetch()} />;
@@ -70,7 +74,7 @@ export function HomePage() {
       <PageHeader
         title={`Bonjour ${firstName}`}
         pageTitle="Accueil"
-        emoji="👋"
+        emoji={douce ? undefined : '👋'}
         description={
           <span className="inline-block first-letter:uppercase">
             {formatDay(now)}
@@ -86,34 +90,38 @@ export function HomePage() {
         }
       />
 
-      <div className={`${KPI_GRID} grid-cols-2 xl:grid-cols-4`}>
-        <SpotlightCard className={`@container/card isolate overflow-hidden ${CLICKABLE_CARD}`}>
-          {next && next.start <= now && <ShaderBackground className="opacity-40" />}
-          <CardHeader>
-            <CardDescription>Prochain cours</CardDescription>
-            <CardTitle as="div" className={KPI_VALUE}>
-              {next ? (next.start <= now ? 'En cours' : formatTimeOrDay(next.start, now)) : '—'}
-            </CardTitle>
-            <CardAction>
-              <Clock className="size-4 text-muted-foreground" aria-hidden />
-            </CardAction>
-          </CardHeader>
-          <CardFooter className="flex-col items-start gap-1 text-xs sm:text-sm">
-            {next ? (
-              <button type="button" onClick={() => setSelected(next)} className={`flex w-full flex-col items-start gap-1 text-left ${STRETCHED_LINK}`}>
-                <SubjectTitle name={next.subjectName} className="line-clamp-1 font-medium" />
+      {douce && <NextBanner lesson={next} now={now} onSelect={setSelected} />}
+
+      <div className={`${KPI_GRID} ${douce ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2 xl:grid-cols-4'}`}>
+        {!douce && (
+          <SpotlightCard className={`@container/card isolate overflow-hidden ${CLICKABLE_CARD}`}>
+            {next && next.start <= now && <ShaderBackground className="opacity-40" />}
+            <CardHeader>
+              <CardDescription>Prochain cours</CardDescription>
+              <CardTitle as="div" className={KPI_VALUE}>
+                {next ? (next.start <= now ? 'En cours' : formatTimeOrDay(next.start, now)) : '—'}
+              </CardTitle>
+              <CardAction>
+                <Clock className="size-4 text-muted-foreground" aria-hidden />
+              </CardAction>
+            </CardHeader>
+            <CardFooter className="flex-col items-start gap-1 text-xs sm:text-sm">
+              {next ? (
+                <button type="button" onClick={() => setSelected(next)} className={`flex w-full flex-col items-start gap-1 text-left ${STRETCHED_LINK}`}>
+                  <SubjectTitle name={next.subjectName} className="line-clamp-1 font-medium" />
+                  <span className="text-muted-foreground">
+                    {formatRange(next.start, next.end)}
+                    {next.rooms[0] && ` · ${next.rooms[0].split(' · ')[0]}`}
+                  </span>
+                </button>
+              ) : (
                 <span className="text-muted-foreground">
-                  {formatRange(next.start, next.end)}
-                  {next.rooms[0] && ` · ${next.rooms[0].split(' · ')[0]}`}
+                  {schedule.isPending ? 'Chargement…' : schedule.isError ? 'Emploi du temps indisponible' : 'Aucun cours prévu'}
                 </span>
-              </button>
-            ) : (
-              <span className="text-muted-foreground">
-                {schedule.isPending ? 'Chargement…' : schedule.isError ? 'Emploi du temps indisponible' : 'Aucun cours prévu'}
-              </span>
-            )}
-          </CardFooter>
-        </SpotlightCard>
+              )}
+            </CardFooter>
+          </SpotlightCard>
+        )}
 
         <SpotlightCard className={CLICKABLE_CARD}>
           <CardHeader>
