@@ -12,6 +12,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { toast } from 'sonner';
+import { withBase, withoutBase } from '@/app/base';
 import { loadPage, scheduleQuery, SessionExpiredError, siteFetch } from '@/app/data';
 import { navigate } from '@/app/router';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -264,16 +265,17 @@ function responseErrors(doc: Document): string[] {
 
 function navigateTo(url: string, href: string) {
   const target = new URL(url, location.href);
-  if (target.pathname.startsWith('/connexion')) {
-    location.assign(`/connexion?referer=${encodeURIComponent(location.pathname)}`);
+  const pathname = withoutBase(target.pathname);
+  if (pathname.startsWith('/connexion')) {
+    location.assign(`${withBase('/connexion')}?referer=${encodeURIComponent(withoutBase(location.pathname) + location.search)}`);
     return;
   }
   if (target.origin !== location.origin) {
     location.assign(target.href);
     return;
   }
-  if (target.pathname + target.search === href) return;
-  navigate(target.pathname + target.search, { replace: true });
+  if (pathname + target.search === href) return;
+  navigate(pathname + target.search, { replace: true });
 }
 
 function SignatureSheet({ page, onSuccess }: { page: LoadedSignature; onSuccess: () => void }) {
@@ -305,7 +307,7 @@ function SignatureSheet({ page, onSuccess }: { page: LoadedSignature; onSuccess:
       headers = {
         Accept: 'application/vnd.live-component+html',
         'X-Requested-With': 'XMLHttpRequest',
-        'X-Live-Url': location.pathname + location.search,
+        'X-Live-Url': withoutBase(location.pathname) + location.search,
       };
     } else {
       action = target.action;
@@ -324,8 +326,8 @@ function SignatureSheet({ page, onSuccess }: { page: LoadedSignature; onSuccess:
       });
 
       const finalUrl = new URL(response.url);
-      if (finalUrl.pathname.startsWith('/connexion')) {
-        location.assign(`/connexion?referer=${encodeURIComponent(location.pathname)}`);
+      if (withoutBase(finalUrl.pathname).startsWith('/connexion')) {
+        location.assign(`${withBase('/connexion')}?referer=${encodeURIComponent(withoutBase(location.pathname) + location.search)}`);
         throw new SessionExpiredError();
       }
       if (response.status === 403 || response.status === 419) throw new SignatureUnavailableError();

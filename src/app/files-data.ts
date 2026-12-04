@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { withBase, withoutBase } from '@/app/base';
 import { loadPage, payloadMessages, SessionExpiredError, siteFetch } from '@/app/data';
 import {
   type LiveComponent,
@@ -17,8 +18,8 @@ export function useFiles() {
 }
 
 function sessionExpired(response: Response): boolean {
-  if (!new URL(response.url).pathname.startsWith('/connexion')) return false;
-  location.assign(`/connexion?referer=${encodeURIComponent(location.pathname)}`);
+  if (!withoutBase(new URL(response.url).pathname).startsWith('/connexion')) return false;
+  location.assign(`${withBase('/connexion')}?referer=${encodeURIComponent(withoutBase(location.pathname) + location.search)}`);
   return true;
 }
 
@@ -132,7 +133,7 @@ export async function runCertificateAction(
     headers: {
       Accept: 'application/vnd.live-component+html',
       'X-Requested-With': 'XMLHttpRequest',
-      'X-Live-Url': location.pathname + location.search,
+      'X-Live-Url': withoutBase(location.pathname) + location.search,
     },
     body,
   });

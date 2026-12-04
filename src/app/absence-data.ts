@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { withBase, withoutBase } from '@/app/base';
 import { loadPage, payloadMessages, SessionExpiredError, siteFetch } from '@/app/data';
 import {
   ABSENCE_JUSTIFICATION_PATHS,
@@ -48,8 +49,8 @@ function mutationError(response: Response, doc?: Document): Error {
 }
 
 async function readSubmission(response: Response, fallback: string): Promise<string> {
-  if (new URL(response.url).pathname.startsWith('/connexion')) {
-    location.assign(`/connexion?referer=${encodeURIComponent(location.pathname)}`);
+  if (withoutBase(new URL(response.url).pathname).startsWith('/connexion')) {
+    location.assign(`${withBase('/connexion')}?referer=${encodeURIComponent(withoutBase(location.pathname) + location.search)}`);
     throw new SessionExpiredError();
   }
 

@@ -33,6 +33,7 @@ function FieldControl({
     id: field.id,
     name: field.name,
     required: field.required,
+    disabled: field.disabled,
     'aria-required': field.required || undefined,
   };
   if (field.type === 'select') {

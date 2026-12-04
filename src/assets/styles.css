@@ -2,6 +2,9 @@
 @import "tw-animate-css";
 @import "./skin-douce.css";
 
+/* Le build de la démo utilise `demo/` comme racine Vite : on déclare les sources de l'extension. */
+@source "../";
+
 @custom-variant dark (&:is(.dark *));
 
 :root {

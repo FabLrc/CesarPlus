@@ -1,4 +1,5 @@
 import { ChevronsUpDown, LogOut, Monitor, Moon, Palette, Settings, Sun, UserRound } from 'lucide-react';
+import { withBase } from '@/app/base';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   DropdownMenu,
@@ -112,7 +113,7 @@ export function NavUser() {
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild variant="destructive">
-              <a href="/logout">
+              <a href={withBase('/logout')}>
                 <LogOut /> Se déconnecter
               </a>
             </DropdownMenuItem>

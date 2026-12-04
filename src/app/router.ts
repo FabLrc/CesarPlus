@@ -1,6 +1,7 @@
 import type { MouseEvent } from 'react';
 import { useSyncExternalStore } from 'react';
 import { hasUnsavedChanges } from '@/hooks/use-unsaved-changes';
+import { withBase, withoutBase } from './base';
 import { POPSTATE_EVENT } from './runtime';
 
 export interface AppLocation {
@@ -17,9 +18,10 @@ interface HistoryState {
 
 function read(): AppLocation {
   const state = history.state as HistoryState | null;
+  const pathname = withoutBase(location.pathname);
   return {
-    href: location.pathname + location.search,
-    pathname: location.pathname,
+    href: pathname + location.search,
+    pathname,
     classic: Boolean(state?.cesarPlus?.classic),
   };
 }
@@ -42,9 +44,10 @@ export function navigate(
     return;
   }
   const url = new URL(to, location.href);
+  const target = withBase(withoutBase(url.pathname)) + url.search + url.hash;
   const state: HistoryState = { cesarPlus: { classic: Boolean(options.classic) } };
-  if (options.replace) history.replaceState(state, '', url);
-  else history.pushState(state, '', url);
+  if (options.replace) history.replaceState(state, '', target);
+  else history.pushState(state, '', target);
   update();
   if (!options.replace) window.scrollTo({ top: 0 });
 }
@@ -65,7 +68,7 @@ const FULL_PAGE = /^\/(logout|uploads|media|build|cdn-cgi|_components)(\/|$)/;
 export function isAppUrl(url: URL): boolean {
   return (
     url.origin === location.origin &&
-    !FULL_PAGE.test(url.pathname) &&
+    !FULL_PAGE.test(withoutBase(url.pathname)) &&
     !/(^|[?&])(download|disposition)/.test(url.search.slice(1))
   );
 }
@@ -83,7 +86,8 @@ export function interceptLinkClick(event: MouseEvent) {
   if ((anchor.target && anchor.target !== '_self') || anchor.hasAttribute('download')) return;
   const url = new URL(anchor.href);
   if (!isAppUrl(url)) return;
-  if (url.pathname === location.pathname && url.search === location.search && url.hash) return;
+  const pathname = withoutBase(url.pathname);
+  if (pathname === withoutBase(location.pathname) && url.search === location.search && url.hash) return;
   event.preventDefault();
-  navigate(url.pathname + url.search, { classic: anchor.dataset.classic === 'true' });
+  navigate(pathname + url.search, { classic: anchor.dataset.classic === 'true' });
 }

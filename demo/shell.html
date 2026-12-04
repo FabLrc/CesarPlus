@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cesar : __TITLE__</title>
+  <meta name="robots" content="noindex">
+  <meta name="app-user" content='{"id":"__USER_ID__","username":"__USERNAME__"}'>
+  <style>
+    :root { --cesar: #1b5a5e; }
+    body { margin: 0; font-family: system-ui, sans-serif; color: #1f2937; background: #f4f6f8; }
+    #header { background: #fff; border-bottom: 1px solid #e5e7eb; padding: 12px 24px; }
+    #header .logo { color: var(--cesar); font-weight: 700; text-decoration: none; }
+    aside.sidebar { position: fixed; inset: 0 auto 0 0; width: 240px; padding: 16px; overflow: auto; background: #fff; border-right: 1px solid #e5e7eb; }
+    aside.sidebar select { width: 100%; padding: 6px; }
+    aside.sidebar .dropdown-header h6 { margin: 16px 0 4px; }
+    aside.sidebar .nav-profile img { border-radius: 50%; }
+    aside.sidebar .sidebar-nav { list-style: none; padding: 0; margin: 16px 0; }
+    aside.sidebar .sidebar-nav a { display: block; padding: 8px 10px; border-radius: 6px; color: #1f2937; text-decoration: none; }
+    aside.sidebar .sidebar-nav a:hover { background: #eef2f7; }
+    main.main { max-width: 1100px; margin-left: 264px; padding: 24px; }
+    .pagetitle { margin-bottom: 16px; }
+    .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 12px; }
+    .card-body { padding: 16px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 8px; text-align: left; border-bottom: 1px solid #e5e7eb; }
+    a { color: var(--cesar); }
+    button { padding: 6px 10px; }
+  </style>
+</head>
+<body data-sidebar="standard">
+  <header id="header">
+    <a href="/" class="logo">César</a>
+  </header>
+
+  <aside class="sidebar">
+    <form name="training_session_select" method="post" action="/session/update">
+      <select name="training_session_select[sessions]" required>
+        <option value="2026-2027" selected="selected">2026-2027</option>
+        <option value="2025-2026">2025-2026</option>
+      </select>
+      <input type="hidden" name="training_session_select[_token]" value="demo-token">
+    </form>
+
+    <div class="dropdown-header"><h6>__NAME__</h6></div>
+    <a class="nav-link nav-profile" href="#"><img class="rounded-circle" src="__AVATAR__" alt="Avatar" width="32" height="32"></a>
+
+    <ul class="sidebar-nav nav flex-column">
+      <li class="nav-item"><a class="nav-link" href="/">Accueil</a></li>
+      <li class="nav-item"><a class="nav-link" href="/emploi-du-temps">Emploi du temps</a></li>
+      <li class="nav-item"><a class="nav-link" href="/mes-cours">Mes cours</a></li>
+      <li class="nav-item"><a class="nav-link" href="/mes-notes">Mes notes</a></li>
+      <li class="nav-item"><a class="nav-link" href="/mes-absences">Mes absences</a></li>
+      <li class="nav-item"><a class="nav-link" href="/profil">Mon profil</a></li>
+      <li class="nav-item"><a class="nav-link" href="/fiche-etudiant">Fiche étudiant</a></li>
+      <li class="nav-item"><a class="nav-link" href="/profil/fichiers">Mes fichiers</a></li>
+      <li class="nav-item"><a class="nav-link" href="/demandes-de-support">Demandes de support</a></li>
+    </ul>
+  </aside>
+
+  <main class="main">
+    <div class="pagetitle"><h1 class="h3">__TITLE__</h1></div>
+    __CONTENT__
+  </main>
+
+  <script type="module" src="/main.ts"></script>
+</body>
+</html>
